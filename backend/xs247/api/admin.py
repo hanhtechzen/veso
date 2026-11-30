@@ -672,3 +672,206 @@ async def patch_news_feed(request: Request, code: str, body: NewsFeedPatch, who:
         await conn.execute(f"UPDATE news_feeds SET {', '.join(sets)} WHERE code = %s", (*args, code))
         await audit(conn, who.actor, "update_news_feed", "news_feeds", code, {k: r.get(k) for k in changes}, changes)
     return {"code": code, "updated": list(changes)}
+
+
+# ===================== Facebook Page =====================
+ALLOWED_FB_REGIONS = {"mb", "mn", "mt", "vl", "mega", "lotto", "max3d", "max3dpro", "dt123", "tt4", "dt6x36"}
+
+
+def _req_settings(request: Request):
+    return getattr(request.app.state, "settings", None) or get_settings()
+
+
+@router.get("/facebook")
+async def get_facebook_admin(request: Request, limit: int = Query(50, ge=1, le=200), _: Admin = Depends(require("viewer"))):
+    from ..facebook.service import load_config, mask_token
+    s = _req_settings(request)
+    async with request.app.state.pool.connection() as conn:
+        cfg = await load_config(conn, s)
+        posts = await (await conn.execute(
+            """SELECT fp.draw_id, fp.region_code, fp.province_code, fp.draw_date, fp.version, fp.status,
+                      fp.fb_post_id, fp.attempts, fp.last_error, fp.posted_at, fp.updated_at, p.name AS pname
+                 FROM facebook_posts fp
+                 LEFT JOIN provinces p ON p.code = fp.province_code
+                ORDER BY fp.updated_at DESC, fp.draw_id DESC LIMIT %s""",
+            (limit,),
+        )).fetchall()
+        recent_draws = await (await conn.execute(
+            """SELECT d.id, d.region_code, d.draw_date, p.name AS pname
+                 FROM lottery_draws d JOIN provinces p ON p.code = d.province_code
+                WHERE d.current_version IS NOT NULL AND p.game NOT IN ('keno', 'bingo18')
+                ORDER BY d.draw_date DESC, d.published_at DESC NULLS LAST LIMIT 20"""
+        )).fetchall()
+    return {
+        "config": {
+            "enabled": cfg.enabled,
+            "page_id": cfg.page_id,
+            "page_name": cfg.page_name,
+            "has_token": bool(cfg.page_access_token),
+            "token_masked": mask_token(cfg.page_access_token),
+            "regions": list(cfg.regions),
+            "with_image": cfg.with_image,
+            "include_loto": cfg.include_loto,
+            "footer_note": cfg.footer_note,
+        },
+        "posts": [_row_out(r) for r in posts],
+        "recent_draws": [_row_out(r) for r in recent_draws],
+    }
+
+
+class FacebookConfigPatch(BaseModel):
+    enabled: bool | None = None
+    page_id: str | None = Field(None, max_length=120)
+    page_name: str | None = Field(None, max_length=200)
+    page_access_token: str | None = Field(None, max_length=1000)
+    clear_token: bool = False
+    regions: list[str] | None = None
+    with_image: bool | None = None
+    include_loto: bool | None = None
+    footer_note: str | None = Field(None, max_length=1000)
+
+
+@router.patch("/facebook")
+async def patch_facebook_config(request: Request, body: FacebookConfigPatch, who: Admin = Depends(require("admin"))):
+    from ..facebook.service import load_config
+    s = _req_settings(request)
+    if body.regions is not None:
+        cleaned_regions = [r.strip().lower() for r in body.regions if r.strip()]
+        invalid = [r for r in cleaned_regions if r not in ALLOWED_FB_REGIONS]
+        if invalid:
+            raise ApiError(400, "invalid_param", f"Miền không hợp lệ: {', '.join(invalid)}")
+        if not cleaned_regions:
+            raise ApiError(400, "invalid_param", "Cần chọn ít nhất một miền/loại xổ số")
+    else:
+        cleaned_regions = None
+
+    async with request.app.state.pool.connection() as conn:
+        await conn.execute("INSERT INTO facebook_config (id) VALUES (1) ON CONFLICT DO NOTHING")
+        cur_row = await (await conn.execute("SELECT * FROM facebook_config WHERE id = 1 FOR UPDATE")).fetchone()
+        sets = ["updated_at = now()"]
+        args: list = []
+        audit_after: dict = {}
+
+        if body.enabled is not None:
+            sets.append("enabled = %s"); args.append(body.enabled); audit_after["enabled"] = body.enabled
+        if body.page_id is not None:
+            pid = body.page_id.strip()
+            sets.append("page_id = %s"); args.append(pid); audit_after["page_id"] = pid
+        if body.page_name is not None:
+            pname = body.page_name.strip()
+            sets.append("page_name = %s"); args.append(pname); audit_after["page_name"] = pname
+        if body.clear_token:
+            sets.append("page_access_token = ''"); audit_after["token"] = "cleared"
+        elif body.page_access_token is not None and body.page_access_token.strip():
+            sets.append("page_access_token = %s"); args.append(body.page_access_token.strip()); audit_after["token"] = "updated"
+        if cleaned_regions is not None:
+            sets.append("regions = %s"); args.append(cleaned_regions); audit_after["regions"] = cleaned_regions
+        if body.with_image is not None:
+            sets.append("with_image = %s"); args.append(body.with_image); audit_after["with_image"] = body.with_image
+        if body.include_loto is not None:
+            sets.append("include_loto = %s"); args.append(body.include_loto); audit_after["include_loto"] = body.include_loto
+        if body.footer_note is not None:
+            note = body.footer_note.strip()
+            sets.append("footer_note = %s"); args.append(note); audit_after["footer_note"] = note
+
+        await conn.execute(f"UPDATE facebook_config SET {', '.join(sets)} WHERE id = 1", tuple(args))
+        cfg = await load_config(conn, s)
+        if cfg.enabled and not cfg.has_credentials:
+            raise ApiError(400, "invalid_param", "Cần nhập Page ID và Page Access Token trước khi bật tự động đăng")
+        await audit(conn, who.actor, "update_facebook", "facebook_config", "1",
+                    {"enabled": cur_row["enabled"], "page_id": cur_row["page_id"]} if cur_row else None, audit_after)
+    return {"ok": True}
+
+
+class FacebookTestIn(BaseModel):
+    page_id: str | None = None
+    page_access_token: str | None = None
+
+
+@router.post("/facebook/test")
+async def test_facebook_connection(request: Request, body: FacebookTestIn, who: Admin = Depends(require("admin"))):
+    from ..collector.context import make_http
+    from ..facebook.service import FacebookApiError, load_config, verify_page_token
+    s = _req_settings(request)
+    async with request.app.state.pool.connection() as conn:
+        cfg = await load_config(conn, s)
+    pid = (body.page_id or "").strip() or cfg.page_id
+    tok = (body.page_access_token or "").strip() or cfg.page_access_token
+    if not pid or not tok:
+        raise ApiError(400, "invalid_param", "Cần nhập Page ID và Page Access Token để kiểm tra")
+
+    http = getattr(getattr(request.app.state, "collector", None), "http", None) or getattr(request.app.state, "http", None)
+    try:
+        if http is not None:
+            info = await verify_page_token(http, pid, tok, s.facebook_api_version)
+        else:
+            async with make_http(s) as client:
+                info = await verify_page_token(client, pid, tok, s.facebook_api_version)
+    except FacebookApiError as e:
+        raise ApiError(400, "facebook_error", str(e))
+
+    if info.get("name"):
+        async with request.app.state.pool.connection() as conn:
+            await conn.execute(
+                "UPDATE facebook_config SET page_name = %s, updated_at = now() WHERE id = 1 AND (page_id = %s OR page_id = '')",
+                (info["name"], pid),
+            )
+    return {"ok": True, "page": info}
+
+
+@router.get("/facebook/preview/{draw_id}.png")
+async def preview_facebook_png(request: Request, draw_id: str, _: Admin = Depends(require("viewer"))):
+    from fastapi.responses import Response
+    from ..facebook.image import render_ticket_png
+    from ..facebook.service import load_config, load_draw_with_prizes
+    s = _req_settings(request)
+    async with request.app.state.pool.connection() as conn:
+        cfg = await load_config(conn, s)
+        draw, prizes = await load_draw_with_prizes(conn, draw_id)
+    if not draw or not prizes:
+        raise ApiError(404, "draw_not_found", "Kỳ quay chưa tồn tại hoặc chưa được công bố")
+    png = render_ticket_png(draw["region_code"], draw, prizes, site_name=s.site_name, site_url=s.site_url, include_loto=cfg.include_loto)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/facebook/preview/{draw_id}")
+async def preview_facebook_caption(request: Request, draw_id: str, _: Admin = Depends(require("viewer"))):
+    from ..facebook.format import format_caption
+    from ..facebook.service import load_config, load_draw_with_prizes
+    s = _req_settings(request)
+    async with request.app.state.pool.connection() as conn:
+        cfg = await load_config(conn, s)
+        draw, prizes = await load_draw_with_prizes(conn, draw_id)
+    if not draw or not prizes:
+        raise ApiError(404, "draw_not_found", "Kỳ quay chưa tồn tại hoặc chưa được công bố")
+    caption = format_caption(
+        s.site_url, draw["region_code"], draw, prizes,
+        include_loto=cfg.include_loto, footer_note=cfg.footer_note, site_name=s.site_name,
+    )
+    return {"draw_id": draw_id, "caption": caption, "image_url": f"/v1/admin/facebook/preview/{draw_id}.png"}
+
+
+@router.post("/facebook/post/{draw_id}")
+async def post_facebook_manual(request: Request, draw_id: str, who: Admin = Depends(require("editor"))):
+    from ..collector.context import make_http
+    from ..facebook.service import post_draw
+    s = _req_settings(request)
+    http = getattr(getattr(request.app.state, "collector", None), "http", None) or getattr(request.app.state, "http", None)
+    if http is not None:
+        res = await post_draw(request.app.state.pool, http, s, draw_id, force=True)
+    else:
+        async with make_http(s) as client:
+            res = await post_draw(request.app.state.pool, client, s, draw_id, force=True)
+    async with request.app.state.pool.connection() as conn:
+        await audit(conn, who.actor, "facebook_post", "lottery_draws", draw_id, None,
+                    {"status": res.get("status"), "fb_post_id": res.get("fb_post_id")})
+    if res.get("status") == "posted":
+        return res
+    reason_map = {
+        "not_configured": "Chưa cấu hình Page ID và Page Access Token",
+        "unpublished": "Kỳ quay này chưa có kết quả công bố",
+        "skip_game": "Trò chơi quay liên tục không hỗ trợ đăng bài lẻ",
+    }
+    msg = res.get("error") or reason_map.get(res.get("reason") or "", "Không đăng được lên Facebook Page")
+    raise ApiError(400, "facebook_error", msg)
+

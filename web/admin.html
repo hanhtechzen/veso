@@ -134,6 +134,7 @@ svg.an rect.bar:hover{opacity:.8}
       <a href="#stats">Truy cập</a>
       <a href="#contacts">Liên hệ <span class="badge" id="ctBadge" hidden></span></a>
       <a href="#news">Tin tức</a>
+      <a href="#facebook">Facebook Page</a>
       <a href="#draw">Kỳ quay</a>
       <a href="#entry" data-role="editor">Nhập kết quả</a>
       <a href="#sources">Nguồn dữ liệu</a>
@@ -205,6 +206,82 @@ svg.an rect.bar:hover{opacity:.8}
       <div class="card"><h2>Nguồn báo (RSS)</h2>
         <p class="lead" style="font-size:.88rem">Chỉ bật nguồn sau khi đã duyệt pháp lý. RSS của báo chí thường chỉ miễn phí cho cá nhân hoặc phi lợi nhuận; trang thương mại cần xin phép trước.</p>
         <div class="tw"><table><thead><tr><th>Nguồn</th><th>Địa chỉ</th><th>Lọc</th><th>Pháp lý</th><th>Trạng thái</th><th>Lần lấy gần nhất</th><th></th></tr></thead><tbody id="nfBody"></tbody></table></div></div>
+    </section>
+
+    <!-- Facebook Page -->
+    <section data-v="facebook" hidden>
+      <h1>Tự động đăng Facebook Page</h1>
+      <p class="lead">Mỗi ngày khi từng đài quay xong và công bố kết quả, hệ thống tự vẽ ảnh bảng vé dò (PNG) sắc nét kèm nội dung giải thưởng và tự động đăng lên Facebook Page của bạn.</p>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h2 style="margin:0">Cấu hình kết nối Facebook Page</h2>
+          <div id="fbStatusPill"></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px">
+          <input type="checkbox" id="fbEnabled" style="width:auto">
+          <span>Bật tự động đăng ngay khi từng đài có kết quả công bố</span>
+        </label>
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label for="fbPageId">Facebook Page ID</label>
+            <input type="text" id="fbPageId" class="mono" placeholder="vd: 102938475610293">
+          </div>
+          <div style="flex:2">
+            <label for="fbToken">Page Access Token <span id="fbTokenHint" class="lead" style="font-weight:400;font-size:.82rem"></span></label>
+            <input type="password" id="fbToken" class="mono" autocomplete="off" placeholder="Dán mã Page Access Token dài hạn (để trống nếu giữ nguyên mã đã lưu)">
+          </div>
+        </div>
+        <label>Các loại xổ số tự động đăng</label>
+        <div class="row" id="fbRegions" style="gap:14px;align-items:center;margin-top:6px">
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mn" style="width:auto"> Miền Nam (từng đài)</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mt" style="width:auto"> Miền Trung (từng đài)</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mb" style="width:auto"> Miền Bắc (XSMB)</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="vl" style="width:auto"> Power 6/55</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mega" style="width:auto"> Mega 6/45</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="max3d" style="width:auto"> Max 3D</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="max3dpro" style="width:auto"> Max 3D Pro</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="lotto" style="width:auto"> Lotto 5/35</label>
+        </div>
+        <div class="row" style="gap:20px;margin-top:12px">
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" id="fbWithImg" checked style="width:auto"> Tự vẽ ảnh bảng vé dò (PNG) đính kèm bài đăng</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" id="fbLoto" checked style="width:auto"> Kèm bảng đầu - đuôi 2 số cuối</label>
+        </div>
+        <label for="fbFooter">Chữ ký cuối bài (tùy chọn: tên đại lý vé số, địa chỉ, SĐT/Zalo đổi thưởng...)</label>
+        <textarea id="fbFooter" rows="2" placeholder="Ví dụ: Đại lý vé số Minh Phát - Đổi số trúng hoa hồng thấp - ĐT/Zalo: 09xx xxx xxx"></textarea>
+        <div class="row" style="margin-top:14px;flex:none">
+          <button class="btn" type="button" id="fbSave">Lưu cấu hình</button>
+          <button class="btn ghost" type="button" id="fbTest">Kiểm tra kết nối Page</button>
+        </div>
+        <p class="msg" id="fbMsg" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h2>Xem trước ảnh vé dò &amp; Đăng thủ công</h2>
+        <div class="row">
+          <div>
+            <label for="fbRecent">Chọn nhanh kỳ vừa công bố</label>
+            <select id="fbRecent"><option value="">— Chọn một kỳ quay —</option></select>
+          </div>
+          <div>
+            <label for="fbDrawId">Mã kỳ quay</label>
+            <input type="text" id="fbDrawId" class="mono" placeholder="vd: mn-tp-hcm-2026-10-26">
+          </div>
+          <div style="flex:none">
+            <button class="btn ghost" type="button" id="fbPreviewBtn">Xem trước ảnh &amp; bài</button>
+            <button class="btn good" type="button" id="fbPostNow">Đăng lên Facebook ngay</button>
+          </div>
+        </div>
+        <p class="msg" id="fbPostMsg" role="status"></p>
+        <div class="grid2" id="fbPreviewBox" style="margin-top:14px;align-items:start" hidden>
+          <div><img id="fbPreviewImg" alt="Ảnh vé dò xem trước" style="width:100%;max-width:460px;border-radius:12px;border:1px solid var(--line);display:block"></div>
+          <div><label style="margin-top:0">Nội dung chữ sẽ đăng kèm ảnh</label><pre id="fbPreviewCap" class="ct-msg" style="font:inherit;font-size:.9rem;margin:0;max-height:540px;overflow:auto"></pre></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lịch sử đăng bài gần đây</h2>
+        <div class="tw"><table><thead><tr><th>Thời gian</th><th>Kỳ quay</th><th>Đài / Miền</th><th>Trạng thái</th><th>Số lần thử</th><th></th></tr></thead><tbody id="fbPostsBody"></tbody></table></div>
+      </div>
     </section>
 
     <!-- Thành viên -->
@@ -369,14 +446,14 @@ async function boot(user) {
 }
 
 // ---------- Điều hướng ----------
-const VIEWS = ['queue','stats','contacts','news','members','draw','entry','sources','users','audit','me'];
+const VIEWS = ['queue','stats','contacts','news','facebook','members','draw','entry','sources','users','audit','me'];
 function route() {
   if (!ME) return;
   const [v, arg] = (location.hash.slice(1) || 'queue').split('/');
   const view = VIEWS.includes(v) ? v : 'queue';
   document.querySelectorAll('main section').forEach(s => s.hidden = s.dataset.v !== view);
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + view));
-  ({queue: loadQueue, stats: loadStats, contacts: loadContacts, news: loadNews, members: loadMembers, draw: () => { if (arg) { $('#dId').value = decodeURIComponent(arg); loadDraw(); } },
+  ({queue: loadQueue, stats: loadStats, contacts: loadContacts, news: loadNews, facebook: loadFacebook, members: loadMembers, draw: () => { if (arg) { $('#dId').value = decodeURIComponent(arg); loadDraw(); } },
     entry: initEntry, sources: loadSources, users: loadUsers, audit: loadAudit, me: loadMe})[view]?.();
 }
 window.addEventListener('hashchange', route);
@@ -573,7 +650,8 @@ $('#uCreate').addEventListener('click', async ev => {
 const ACTION = {login:'Đăng nhập', logout:'Đăng xuất', login_failed:'Đăng nhập thất bại', publish:'Công bố', manual_entry:'Nhập tay',
   needs_review:'Chuyển cần kiểm tra', collect:'Tải lại', update_source:'Đổi cấu hình nguồn', enable_source:'Bật nguồn', disable_source:'Tắt nguồn',
   create_user:'Tạo tài khoản', update_contact:'Xử lý liên hệ', update_member:'Sửa thành viên', delete_member:'Xóa thành viên', update_user:'Sửa tài khoản', reset_user:'Đặt lại tài khoản', change_password:'Đổi mật khẩu',
-  enable_totp:'Bật 2 lớp', disable_totp:'Tắt 2 lớp', sources_conflict:'Nguồn lệch nhau', validation_failed:'Sai cơ cấu giải', differs_from_published:'Khác bản đã công bố'};
+  enable_totp:'Bật 2 lớp', disable_totp:'Tắt 2 lớp', sources_conflict:'Nguồn lệch nhau', validation_failed:'Sai cơ cấu giải', differs_from_published:'Khác bản đã công bố',
+  update_facebook:'Cấu hình Facebook Page', facebook_post:'Đăng Facebook Page'};
 $('#aGo').addEventListener('click', loadAudit);
 async function loadAudit() {
   const tb = $('#aBody'), f = $('#aFilter').value.trim();
@@ -821,6 +899,116 @@ $('#nfBody').addEventListener('click', async e => {
   const done = lvBusy(lg || en, 'Đang lưu…'); if (!done) return;
   try { await api('PATCH', `/v1/admin/news-feeds/${encodeURIComponent(tr.dataset.code)}`, body); lvToast('Đã cập nhật nguồn.', 'ok'); loadFeeds(); }
   catch (er) { done(); if (er.code === 'legal_not_approved') lvToast(er.message || 'Cần duyệt pháp lý trước khi bật nguồn.', 'err'); else fail(er); }
+});
+
+// ---------- Facebook Page ----------
+async function loadFacebook() {
+  const tb = $('#fbPostsBody'); tb.innerHTML = '<tr><td colspan="6">Đang tải…</td></tr>';
+  try {
+    const d = await api('GET', '/v1/admin/facebook');
+    const c = d.config;
+    $('#fbEnabled').checked = !!c.enabled;
+    $('#fbPageId').value = c.page_id || '';
+    $('#fbToken').value = '';
+    $('#fbTokenHint').textContent = c.has_token ? `(đã lưu: ${c.token_masked})` : '(chưa lưu mã)';
+    const regs = new Set(c.regions || []);
+    $$('#fbRegions input[type=checkbox]').forEach(cb => { cb.checked = regs.has(cb.value); });
+    $('#fbWithImg').checked = c.with_image !== false;
+    $('#fbLoto').checked = c.include_loto !== false;
+    $('#fbFooter').value = c.footer_note || '';
+    const isAdm = canAdmin(), isEd = canEdit();
+    ['#fbEnabled','#fbPageId','#fbToken','#fbWithImg','#fbLoto','#fbFooter','#fbSave','#fbTest'].forEach(sel => { $(sel).disabled = !isAdm; });
+    $$('#fbRegions input[type=checkbox]').forEach(cb => { cb.disabled = !isAdm; });
+    $('#fbPostNow').disabled = !isEd;
+    $('#fbStatusPill').innerHTML = c.enabled && c.has_token && c.page_id
+      ? `<span class="pill good">Đang bật${c.page_name ? ' · ' + esc(c.page_name) : ''}</span>`
+      : '<span class="pill">Đang tắt</span>';
+
+    const rec = d.recent_draws || [];
+    $('#fbRecent').innerHTML = '<option value="">— Chọn một kỳ quay —</option>' + rec.map(r =>
+      `<option value="${esc(r.id)}">${esc(r.pname || r.id)} (${esc(dmyIso(r.draw_date))}) — ${esc(r.id)}</option>`).join('');
+    if (!$('#fbDrawId').value && rec.length) $('#fbDrawId').value = rec[0].id;
+
+    const posts = d.posts || [];
+    tb.innerHTML = posts.length ? posts.map(p => {
+      const fbUrl = p.fb_post_id ? `https://www.facebook.com/${encodeURIComponent(p.fb_post_id)}` : '';
+      const st = p.status === 'posted' ? '<span class="pill good">Đã đăng</span>'
+        : p.status === 'failed' ? '<span class="pill bad">Lỗi</span>' : '<span class="pill warn">Đang gửi</span>';
+      return `<tr><td style="white-space:nowrap">${fmtTime(p.posted_at || p.updated_at)}</td>
+        <td class="mono">${esc(p.draw_id)}</td>
+        <td>${esc(p.pname || p.province_code)} · ${esc(dmyIso(p.draw_date))}</td>
+        <td>${st} ${fbUrl ? `<a href="${esc(fbUrl)}" target="_blank" rel="noopener" style="font-size:.82rem;margin-left:6px">Mở bài ↗</a>` : ''}
+          ${p.last_error ? `<div class="msg bad" style="margin:4px 0 0;font-size:.8rem">${esc(p.last_error)}</div>` : ''}</td>
+        <td>${p.attempts || 1}</td>
+        <td style="white-space:nowrap">${isEd ? `<button class="btn ghost small" type="button" data-fb-repost="${esc(p.draw_id)}">Đăng lại</button>` : ''}</td></tr>`;
+    }).join('') : '<tr><td colspan="6">Chưa có bài đăng nào.</td></tr>';
+  } catch (e) { tb.innerHTML = `<tr><td colspan="6" class="msg bad">${esc(e.message)}</td></tr>`; }
+}
+$('#fbRecent').addEventListener('change', () => { if ($('#fbRecent').value) $('#fbDrawId').value = $('#fbRecent').value; });
+$('#fbSave').addEventListener('click', async e => {
+  const regions = [...$$('#fbRegions input:checked')].map(cb => cb.value);
+  const done = lvBusy(e.currentTarget, 'Đang lưu…'); if (!done) return;
+  try {
+    const body = {
+      enabled: $('#fbEnabled').checked,
+      page_id: $('#fbPageId').value.trim(),
+      regions,
+      with_image: $('#fbWithImg').checked,
+      include_loto: $('#fbLoto').checked,
+      footer_note: $('#fbFooter').value.trim(),
+    };
+    if ($('#fbToken').value.trim()) body.page_access_token = $('#fbToken').value.trim();
+    await api('PATCH', '/v1/admin/facebook', body);
+    msg($('#fbMsg'), 'Đã lưu cấu hình Facebook Page.', true);
+    lvToast('Đã lưu cấu hình Facebook Page.', 'ok');
+    loadFacebook();
+  } catch (er) { msg($('#fbMsg'), er.status ? er.message : lvErr(er), false); fail(er); }
+  finally { done(); }
+});
+$('#fbTest').addEventListener('click', async e => {
+  const done = lvBusy(e.currentTarget, 'Đang kiểm tra…'); if (!done) return;
+  try {
+    const r = await api('POST', '/v1/admin/facebook/test', {
+      page_id: $('#fbPageId').value.trim() || null,
+      page_access_token: $('#fbToken').value.trim() || null,
+    });
+    const p = r.page || {};
+    msg($('#fbMsg'), `Kết nối thành công tới Page: ${p.name || p.id} (ID: ${p.id}).`, true);
+    lvToast(`Đã kết nối Page ${p.name || p.id}.`, 'ok');
+  } catch (er) { msg($('#fbMsg'), er.status ? er.message : lvErr(er), false); fail(er); }
+  finally { done(); }
+});
+$('#fbPreviewBtn').addEventListener('click', async e => {
+  const id = $('#fbDrawId').value.trim(); if (!id) return msg($('#fbPostMsg'), 'Hãy chọn hoặc nhập mã kỳ quay.', false);
+  const done = lvBusy(e.currentTarget, 'Đang dựng ảnh…'); if (!done) return;
+  try {
+    const d = await api('GET', `/v1/admin/facebook/preview/${encodeURIComponent(id)}`);
+    $('#fbPreviewImg').src = `${d.image_url}?t=${Date.now()}`;
+    $('#fbPreviewCap').textContent = d.caption;
+    $('#fbPreviewBox').hidden = false;
+    msg($('#fbPostMsg'), '', true);
+  } catch (er) { msg($('#fbPostMsg'), er.status ? er.message : lvErr(er), false); fail(er); }
+  finally { done(); }
+});
+async function doFbPost(drawId, btn) {
+  const done = lvBusy(btn, 'Đang đăng…'); if (!done) return;
+  try {
+    const r = await api('POST', `/v1/admin/facebook/post/${encodeURIComponent(drawId)}`);
+    msg($('#fbPostMsg'), `Đã đăng thành công ${drawId} lên Facebook Page (${r.fb_post_id || 'OK'}).`, true);
+    lvToast(`Đã đăng ${drawId} lên Facebook Page.`, 'ok');
+    loadFacebook();
+  } catch (er) { msg($('#fbPostMsg'), er.status ? er.message : lvErr(er), false); fail(er); }
+  finally { done(); }
+}
+$('#fbPostNow').addEventListener('click', e => {
+  const id = $('#fbDrawId').value.trim(); if (!id) return msg($('#fbPostMsg'), 'Hãy chọn hoặc nhập mã kỳ quay.', false);
+  if (!confirm(`Đăng kết quả kỳ ${id} lên Facebook Page ngay bây giờ?`)) return;
+  doFbPost(id, e.currentTarget);
+});
+$('#fbPostsBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-fb-repost]'); if (!b) return;
+  if (!confirm(`Đăng lại kỳ ${b.dataset.fbRepost} lên Facebook Page?`)) return;
+  doFbPost(b.dataset.fbRepost, b);
 });
 
 // ---------- Khởi động ----------

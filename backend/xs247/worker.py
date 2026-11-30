@@ -187,6 +187,16 @@ class Worker:
         except Exception:  # noqa: BLE001
             log.exception("Lỗi khi đọc RSS tin tức")
 
+    # ---- mạng xã hội ----
+    async def facebook_sweep(self) -> None:
+        from .facebook.service import sweep
+        try:
+            n = await sweep(self.pool, self.ctx.http, self.settings, today())
+            if n:
+                log.info("Facebook Page: đã đăng bù %d kỳ", n)
+        except Exception:  # noqa: BLE001
+            log.exception("Lỗi khi quét bù đăng Facebook Page")
+
     async def beat(self) -> None:
         await heartbeat(self.settings, self.ctx.http)
         await flush_alerts(self.ctx)
@@ -215,16 +225,23 @@ class Worker:
                   next_run_time=datetime.now(VN_TZ) + timedelta(seconds=60))
         s.add_job(self.news_weekly, "cron", day_of_week="mon", hour=7, minute=0, id="news-weekly")
         s.add_job(self.news_feeds, "interval", minutes=30, id="news-feeds")
+        s.add_job(self.facebook_sweep, "interval", minutes=5, id="facebook-sweep",
+                  next_run_time=datetime.now(VN_TZ) + timedelta(seconds=75))
         s.start()
         await self.plan()
         from .notify import on_events
         from .news import service as news
+        from .facebook import service as fb
 
         async def after(rows):
             try:
                 await on_events(self.pool, self.ctx.http, self.settings, rows)
             except Exception:  # noqa: BLE001
                 log.exception("Lỗi khi gửi thông báo")
+            try:
+                await fb.on_events(self.pool, self.ctx.http, self.settings, rows)
+            except Exception:  # noqa: BLE001
+                log.exception("Lỗi khi đăng kết quả lên Facebook Page")
             try:
                 await news.on_events(self.pool, rows)
             except Exception:  # noqa: BLE001

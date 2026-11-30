@@ -89,6 +89,17 @@ async def run_checks(ctx) -> list[tuple[str, str, str]]:
         add(OK if fc else WARN, "Dự báo", f"{fc} dự báo cho các kỳ sắp quay, {ev} dự báo đã chấm" if fc else
             "Chưa có dự báo cho kỳ sắp quay (thiếu lịch sử hoặc worker chưa chạy)")
 
+        if "019_facebook.sql" in done:
+            from .facebook.service import load_config
+            fb_cfg = await load_config(conn, s)
+            if fb_cfg.enabled and not fb_cfg.has_credentials:
+                add(WARN, "Facebook", "Đang bật tự động đăng nhưng thiếu Page ID hoặc Page Access Token")
+            elif fb_cfg.ready:
+                label = f"{fb_cfg.page_name} ({fb_cfg.page_id})" if fb_cfg.page_name else fb_cfg.page_id
+                add(OK, "Facebook", f"Đã bật cho Page {label}, các miền: {', '.join(fb_cfg.regions)}")
+            else:
+                add(OK, "Facebook", "Đang tắt (cấu hình trong /admin.html -> Facebook Page hoặc .env)")
+
     add(OK if s.ai_enabled else WARN, "AI",
         f"Đã bật: {s.ai_provider}, mô hình {s.ai_model_name}" if s.ai_enabled else "Chưa đặt AI_API_KEY: trợ lý AI và AI chọn số đang tắt")
     if s.healthchecks_url or s.telegram_bot_token or s.slack_webhook_url:

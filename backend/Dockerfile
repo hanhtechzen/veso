@@ -5,6 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TZ=Asia/Ho_Chi_Minh
 
 WORKDIR /app
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml ./
 COPY xs247 ./xs247
 RUN pip install --no-cache-dir . \
