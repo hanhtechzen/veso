@@ -17,6 +17,9 @@
   probe-feed GAME                 Thử đọc một trang kết quả của trò chơi, KHÔNG lưu gì
   backtest --region mb [--province mb] [--last 365] [--k 10]
                                   Kiểm thử lùi các mô hình trên dữ liệu trong cơ sở dữ liệu
+  fb-test                         Kiểm tra kết nối Page ID & Page Access Token với Facebook
+  fb-post --draw ID [--dry-run] [--out kq.png]
+                                  Đăng ngay một kỳ quay lên Facebook Page (hoặc xuất thử ảnh vé dò)
 """
 from __future__ import annotations
 
@@ -297,6 +300,63 @@ async def cmd_probe_feed(game: str) -> None:
     await _with_ctx(run)
 
 
+async def cmd_fb_test() -> int:
+    from .facebook.service import FacebookApiError, load_config, verify_page_token
+
+    async def run(ctx):
+        async with ctx.pool.connection() as conn:
+            cfg = await load_config(conn, ctx.settings)
+        if not cfg.has_credentials:
+            print("Chưa cấu hình FACEBOOK_PAGE_ID và FACEBOOK_PAGE_ACCESS_TOKEN (trong .env hoặc /admin.html).")
+            return 1
+        try:
+            info = await verify_page_token(ctx.http, cfg.page_id, cfg.page_access_token, cfg.api_version)
+        except FacebookApiError as e:
+            print(f"LỖI: {e}")
+            return 1
+        print(f"Kết nối thành công!\n  Page ID:   {info['id']}\n  Tên Page:  {info['name']}")
+        if info.get("link"):
+            print(f"  Đường dẫn: {info['link']}")
+        print(f"  Trạng thái tự động đăng: {'ĐANG BẬT' if cfg.enabled else 'Đang tắt'} (miền: {', '.join(cfg.regions)})")
+        return 0
+    return await _with_ctx(run)
+
+
+async def cmd_fb_post(draw_id: str, dry_run: bool, out_path: str | None) -> int:
+    from .facebook.format import format_caption
+    from .facebook.image import render_ticket_png
+    from .facebook.service import load_config, load_draw_with_prizes, post_draw
+
+    async def run(ctx):
+        async with ctx.pool.connection() as conn:
+            cfg = await load_config(conn, ctx.settings)
+            draw, prizes = await load_draw_with_prizes(conn, draw_id)
+        if not draw or not prizes:
+            print(f"Kỳ {draw_id} chưa tồn tại hoặc chưa công bố kết quả.")
+            return 1
+        caption = format_caption(
+            ctx.settings.site_url, draw["region_code"], draw, prizes,
+            include_loto=cfg.include_loto, footer_note=cfg.footer_note, site_name=ctx.settings.site_name,
+        )
+        if out_path:
+            png = render_ticket_png(
+                draw["region_code"], draw, prizes,
+                site_name=ctx.settings.site_name, site_url=ctx.settings.site_url, include_loto=cfg.include_loto,
+            )
+            Path(out_path).write_bytes(png)
+            print(f"Đã lưu ảnh vé dò ({len(png):,} byte) tại: {out_path}")
+        if dry_run:
+            print("\n--- NỘI DUNG BÀI ĐĂNG ---\n" + caption)
+            return 0
+        res = await post_draw(ctx.pool, ctx.http, ctx.settings, draw_id, force=True)
+        if res["status"] == "posted":
+            print(f"Đã đăng thành công {draw_id} lên Facebook Page! Mã bài: {res.get('fb_post_id') or '(ok)'}")
+            return 0
+        print(f"Không đăng được ({res['status']}): {res.get('error') or res.get('reason')}")
+        return 1
+    return await _with_ctx(run)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="xs247")
@@ -319,6 +379,9 @@ def main() -> None:
     spf = sub.add_parser("probe-feed"); spf.add_argument("game", choices=["lotto535", "keno", "max3d", "max3dpro", "bingo18"])
     st = sub.add_parser("backtest"); st.add_argument("--region", required=True, choices=["mb", "mn", "mt", "vl", "mega"])
     st.add_argument("--province"); st.add_argument("--last", type=int, default=365); st.add_argument("--k", type=int)
+    sub.add_parser("fb-test")
+    sfb = sub.add_parser("fb-post"); sfb.add_argument("--draw", required=True)
+    sfb.add_argument("--dry-run", action="store_true"); sfb.add_argument("--out")
     a = p.parse_args()
     if a.cmd == "migrate":
         applied = migrate(get_settings().database_url)
@@ -351,6 +414,10 @@ def main() -> None:
         asyncio.run(cmd_backtest(a.region, a.province, a.last, a.k))
     elif a.cmd in ("source-enable", "source-disable"):
         asyncio.run(cmd_source_toggle(a.code, a.cmd == "source-enable"))
+    elif a.cmd == "fb-test":
+        raise SystemExit(asyncio.run(cmd_fb_test()))
+    elif a.cmd == "fb-post":
+        raise SystemExit(asyncio.run(cmd_fb_post(a.draw, a.dry_run, a.out)))
 
 
 if __name__ == "__main__":

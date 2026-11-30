@@ -550,6 +550,49 @@ Mỗi khi một kỳ được công bố lần đầu, kênh nhận tin gồm gi
 
 ---
 
+## 7d. Tự động đăng kết quả từng đài lên Facebook Page
+
+Mỗi ngày ngay khi từng đài quay xong và công bố kết quả (3 miền truyền thống và Vietlott Power 6/55, Mega 6/45), hệ thống tự động:
+- Vẽ **ảnh bảng vé dò PNG 1080px** sắc nét (tô nổi bật Giải Đặc Biệt, chia cột các giải và bảng đầu–đuôi 2 số cuối hoặc bóng số Vietlott).
+- Tạo nội dung chữ đầy đủ các giải, chữ ký đại lý vé số (nếu có) và đường dẫn về trang kết quả trên web.
+- Đăng riêng từng đài một bài lên Facebook Page, chống đăng trùng và tự thử lại nếu mạng chập chờn.
+
+### Cách lấy `Page ID` và `Page Access Token` vĩnh viễn (không hết hạn)
+
+1. **Tạo ứng dụng Meta miễn phí:**
+   - Mở https://developers.facebook.com/apps (đăng nhập bằng tài khoản Facebook đang làm Quản trị viên của Page vé số).
+   - Bấm **Tạo ứng dụng (Create App)** → chọn **Khác (Other)** → chọn loại **Kinh doanh (Business)** → đặt tên tùy ý (ví dụ `XS247 Auto Post`) rồi bấm tạo.
+2. **Cấp quyền đăng bài lên Page:**
+   - Mở công cụ **Graph API Explorer**: https://developers.facebook.com/tools/explorer/
+   - Ở cột bên phải:
+     - Mục **Ứng dụng Meta (Meta App)**: chọn ứng dụng vừa tạo.
+     - Mục **Người dùng hoặc Trang (User or Page)**: chọn **Lấy mã truy cập Trang (Get Page Access Token)** và tích chọn Page vé số của bạn.
+     - Mục **Quyền (Permissions)**: thêm đủ 3 quyền `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`.
+   - Bấm **Generate Access Token** và xác nhận cho phép trên cửa sổ hiện ra.
+3. **Đổi sang Token vĩnh viễn (`Expires: Never`):** *(rất quan trọng — token mặc định chỉ sống 1 giờ)*
+   - Bấm biểu tượng chữ **`ⓘ`** màu xanh ngay cạnh ô Access Token → chọn **Open in Access Token Tool**.
+   - Cuộn xuống cuối trang, bấm nút màu xanh **Extend Access Token (Gia hạn mã truy cập)** → chép lại mã dài hạn vừa hiện ra.
+   - Quay lại trang **Graph API Explorer**, dán mã vừa chép vào ô *Access Token* và bấm **Submit**.
+   - Ở ô **User or Page**, chọn lại đúng **tên Facebook Page** của bạn. Mã xuất hiện lúc này trong ô *Access Token* chính là **Page Access Token vĩnh viễn** (kiểm tra lại bằng nút `ⓘ` → *Open in Access Token Tool* sẽ thấy dòng **Expires: Never / Không bao giờ** và thấy luôn **App-Scoped User ID / Page ID**).
+4. **Cài vào hệ thống XS247 (chọn 1 trong 2 cách):**
+   - **Cách 1 — Trực tiếp trên giao diện Quản trị (khuyên dùng):**
+     1. Mở `/admin.html#facebook` (mục **Facebook Page** ở thanh bên trái).
+     2. Nhập **Facebook Page ID** và dán **Page Access Token**, bấm **Kiểm tra kết nối Page** để xác nhận hiện đúng tên Page.
+     3. Chọn các loại xổ số muốn đăng, điền chữ ký đại lý vé số (nếu muốn), tích **Bật tự động đăng**, rồi bấm **Lưu cấu hình**.
+     4. Ở khung **Xem trước ảnh vé dò & Đăng thủ công**, bạn có thể chọn một kỳ bất kỳ bấm **Xem trước ảnh & bài** hoặc **Đăng lên Facebook ngay** để kiểm tra bài thật trên Page.
+   - **Cách 2 — Qua tệp `.env`:**
+     ```env
+     FACEBOOK_ENABLED=true
+     FACEBOOK_PAGE_ID=123456789012345
+     FACEBOOK_PAGE_ACCESS_TOKEN=EAAB...
+     FACEBOOK_REGIONS=mb,mn,mt,vl,mega
+     FACEBOOK_WITH_IMAGE=true
+     FACEBOOK_FOOTER=Đại lý vé số ... - ĐT/Zalo: ...
+     ```
+     Sau đó chạy `docker compose up -d` để áp dụng.
+
+---
+
 ## 8. Cảnh báo qua Telegram (tùy chọn)
 
 1. Trên Telegram, nhắn cho **@BotFather**, gõ `/newbot` để tạo bot và lấy token.
@@ -582,6 +625,8 @@ Bạn sẽ nhận cảnh báo khi kỳ quay quá giờ, nguồn lỗi liên tụ
 | Tải lại một ngày | `docker compose exec api python -m xs247.cli collect --date 2026-11-02` |
 | Tải lại một kỳ | `docker compose exec api python -m xs247.cli collect --draw mb-mb-2026-11-02` |
 | Tạo dự báo và chấm điểm ngay | `docker compose exec api python -m xs247.cli forecast` |
+| Kiểm tra kết nối Facebook Page | `docker compose exec api python -m xs247.cli fb-test` |
+| Xuất thử ảnh vé dò / đăng ngay 1 kỳ lên Facebook | `docker compose exec api python -m xs247.cli fb-post --draw mn-tp-hcm-2026-10-26` |
 | Tạo hoặc đặt lại tài khoản | `docker compose exec api python -m xs247.cli create-admin --username ten --name "Tên" --role editor` |
 | Vào cơ sở dữ liệu | `docker compose exec db psql -U luckey -d luckey` |
 

@@ -50,6 +50,17 @@ class Settings(BaseSettings):
     # Kênh Telegram công khai nhận kết quả mỗi khi có kỳ được công bố (ví dụ @xs247_kq), tùy chọn
     telegram_results_chat_id: str = ""
 
+    # Tự động đăng kết quả từng đài lên Facebook Page (có thể cấu hình ở đây hoặc trong Quản trị -> Facebook Page)
+    facebook_enabled: bool = False
+    facebook_page_id: str = ""
+    facebook_page_access_token: str = ""
+    facebook_regions: str = "mb,mn,mt,vl,mega"
+    facebook_with_image: bool = True
+    facebook_include_loto: bool = True
+    facebook_footer: str = ""
+    facebook_api_version: str = "v21.0"
+    facebook_max_age_days: int = 1
+
     # AI (tùy chọn): khóa Claude API và mô hình dùng cho trợ lý, chọn số
     # Nhà cung cấp AI: "anthropic" (Claude) hoặc "openai" (mọi dịch vụ dùng chuẩn API của OpenAI:
     # OpenAI, Google Gemini, DeepSeek, Groq, OpenRouter, Ollama chạy trên máy...)
