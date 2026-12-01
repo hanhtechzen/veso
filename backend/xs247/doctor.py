@@ -99,6 +99,27 @@ async def run_checks(ctx) -> list[tuple[str, str, str]]:
                 add(OK, "Facebook", f"Đã bật cho Page {label}, các miền: {', '.join(fb_cfg.regions)}")
             else:
                 add(OK, "Facebook", "Đang tắt (cấu hình trong /admin.html -> Facebook Page hoặc .env)")
+            if fb_cfg.reels_enabled:
+                from .facebook.reels import ffmpeg_available, resolve_music
+                if not fb_cfg.has_credentials:
+                    add(WARN, "Reels", "Đang bật Reels nhưng thiếu Page ID hoặc Page Access Token")
+                elif not ffmpeg_available(fb_cfg.ffmpeg_path):
+                    add(BAD, "Reels", f"Đang bật Reels nhưng không tìm thấy ffmpeg ({fb_cfg.ffmpeg_path}): dựng lại image Docker")
+                elif fb_cfg.reels_music and not resolve_music(fb_cfg.reels_music):
+                    add(WARN, "Reels", f"Không thấy tệp nhạc nền {fb_cfg.reels_music} trong thư mục media/: video sẽ không có nhạc")
+                else:
+                    music = f", nhạc nền {fb_cfg.reels_music}" if fb_cfg.reels_music else ", không nhạc nền"
+                    add(OK, "Reels", f"Đã bật, các miền: {', '.join(fb_cfg.reels_regions)}{music}")
+
+    from .seo import indexnow
+    if indexnow.enabled(s):
+        add(OK, "IndexNow", f"Đã bật, tệp khóa: {indexnow.key_location(s)}")
+    elif s.indexnow_key and not indexnow.key_valid(s.indexnow_key):
+        add(WARN, "IndexNow", "INDEXNOW_KEY sai dạng: cần 8-128 ký tự chữ, số hoặc gạch ngang")
+    elif s.indexnow_key:
+        add(WARN, "IndexNow", "Có INDEXNOW_KEY nhưng SITE_URL chưa phải tên miền thật nên chưa báo được")
+    else:
+        add(WARN, "IndexNow", "Chưa đặt INDEXNOW_KEY: Bing/Yandex không được báo ngay khi có kết quả mới")
 
     add(OK if s.ai_enabled else WARN, "AI",
         f"Đã bật: {s.ai_provider}, mô hình {s.ai_model_name}" if s.ai_enabled else "Chưa đặt AI_API_KEY: trợ lý AI và AI chọn số đang tắt")

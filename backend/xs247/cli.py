@@ -20,6 +20,11 @@
   fb-test                         Kiểm tra kết nối Page ID & Page Access Token với Facebook
   fb-post --draw ID [--dry-run] [--out kq.png]
                                   Đăng ngay một kỳ quay lên Facebook Page (hoặc xuất thử ảnh vé dò)
+  fb-reel --draw ID [--dry-run] [--out reel.mp4]
+                                  Đăng ngay video Reels của một kỳ (hoặc chỉ dựng thử video)
+  indexnow-key                    In một khóa IndexNow ngẫu nhiên để dán vào INDEXNOW_KEY trong .env
+  indexnow-submit (--draw ID | URL ...)
+                                  Báo IndexNow các trang của một kỳ quay hoặc các đường dẫn tùy ý
 """
 from __future__ import annotations
 
@@ -357,6 +362,75 @@ async def cmd_fb_post(draw_id: str, dry_run: bool, out_path: str | None) -> int:
     return await _with_ctx(run)
 
 
+async def cmd_fb_reel(draw_id: str, dry_run: bool, out_path: str | None) -> int:
+    from .facebook.reels import ReelBuildError, build_reel_mp4, format_reel_caption, render_reel_frame
+    from .facebook.service import load_config, load_draw_with_prizes, post_reel
+
+    async def run(ctx):
+        async with ctx.pool.connection() as conn:
+            cfg = await load_config(conn, ctx.settings)
+            draw, prizes = await load_draw_with_prizes(conn, draw_id)
+        if not draw or not prizes:
+            print(f"Kỳ {draw_id} chưa tồn tại hoặc chưa công bố kết quả.")
+            return 1
+        s = ctx.settings
+        if out_path or dry_run:
+            print("--- MÔ TẢ REELS ---\n" + format_reel_caption(s.site_url, draw["region_code"], draw, prizes,
+                                                                 site_name=s.site_name, footer_note=cfg.footer_note))
+        if out_path:
+            frame = render_reel_frame(draw["region_code"], draw, prizes, site_name=s.site_name, site_url=s.site_url)
+            try:
+                mp4 = await build_reel_mp4(frame, seconds=cfg.reels_seconds, music_path=cfg.reels_music,
+                                           ffmpeg=cfg.ffmpeg_path)
+            except ReelBuildError as e:
+                print(f"LỖI: {e}")
+                return 1
+            Path(out_path).write_bytes(mp4)
+            print(f"Đã lưu video ({len(mp4):,} byte) tại: {out_path}")
+        if dry_run:
+            return 0
+        res = await post_reel(ctx.pool, ctx.http, s, draw_id, force=True)
+        if res["status"] == "posted":
+            print(f"Đã đăng Reels {draw_id} lên Facebook Page! Mã video: {res.get('fb_post_id') or '(ok)'}")
+            return 0
+        print(f"Không đăng được ({res['status']}): {res.get('error') or res.get('reason')}")
+        return 1
+    return await _with_ctx(run)
+
+
+async def cmd_indexnow_submit(draw_id: str | None, urls: list[str]) -> int:
+    from .facebook.service import load_draw_with_prizes
+    from .seo import indexnow
+
+    async def run(ctx):
+        s = ctx.settings
+        if not indexnow.enabled(s):
+            print("Chưa bật IndexNow: cần INDEXNOW_KEY hợp lệ (lệnh indexnow-key) và SITE_URL là tên miền thật.")
+            return 1
+        todo = list(urls)
+        if draw_id:
+            async with ctx.pool.connection() as conn:
+                draw, _ = await load_draw_with_prizes(conn, draw_id)
+            if not draw:
+                print(f"Kỳ {draw_id} chưa tồn tại hoặc chưa công bố kết quả.")
+                return 1
+            todo += indexnow.urls_for_draw(s.site_url, draw)
+        if not todo:
+            print("Cần --draw ID hoặc ít nhất một đường dẫn.")
+            return 1
+        try:
+            code = await indexnow.submit(ctx.http, s, todo)
+        except indexnow.IndexNowError as e:
+            print(f"LỖI: {e}")
+            return 1
+        if code == 0:
+            print(f"Không có đường dẫn nào thuộc {indexnow.public_host(s.site_url)} để gửi.")
+            return 1
+        print(f"IndexNow đã nhận (HTTP {code}):\n  " + "\n  ".join(dict.fromkeys(todo)))
+        return 0
+    return await _with_ctx(run)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="xs247")
@@ -382,6 +456,10 @@ def main() -> None:
     sub.add_parser("fb-test")
     sfb = sub.add_parser("fb-post"); sfb.add_argument("--draw", required=True)
     sfb.add_argument("--dry-run", action="store_true"); sfb.add_argument("--out")
+    sfr = sub.add_parser("fb-reel"); sfr.add_argument("--draw", required=True)
+    sfr.add_argument("--dry-run", action="store_true"); sfr.add_argument("--out")
+    sub.add_parser("indexnow-key")
+    sin = sub.add_parser("indexnow-submit"); sin.add_argument("--draw"); sin.add_argument("urls", nargs="*")
     a = p.parse_args()
     if a.cmd == "migrate":
         applied = migrate(get_settings().database_url)
@@ -418,6 +496,13 @@ def main() -> None:
         raise SystemExit(asyncio.run(cmd_fb_test()))
     elif a.cmd == "fb-post":
         raise SystemExit(asyncio.run(cmd_fb_post(a.draw, a.dry_run, a.out)))
+    elif a.cmd == "fb-reel":
+        raise SystemExit(asyncio.run(cmd_fb_reel(a.draw, a.dry_run, a.out)))
+    elif a.cmd == "indexnow-key":
+        import secrets
+        print(secrets.token_hex(16))
+    elif a.cmd == "indexnow-submit":
+        raise SystemExit(asyncio.run(cmd_indexnow_submit(a.draw, a.urls)))
 
 
 if __name__ == "__main__":

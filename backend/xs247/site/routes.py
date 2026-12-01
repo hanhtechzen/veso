@@ -571,6 +571,16 @@ async def robots(request: Request):
     return PlainTextResponse(txt, headers={"Cache-Control": "public, max-age=86400"})
 
 
+@router.get("/{key}.txt", include_in_schema=False)
+async def indexnow_key_file(request: Request, key: str):
+    """Tệp khóa IndexNow: công cụ tìm kiếm tải /<INDEXNOW_KEY>.txt để xác nhận trang là của mình."""
+    from ..seo.indexnow import key_valid
+    k = request.app.state.settings.indexnow_key.strip()
+    if not key_valid(k) or key != k:
+        return PlainTextResponse("Not found", status_code=404)
+    return PlainTextResponse(k, headers={"Cache-Control": "public, max-age=86400"})
+
+
 # Đường dẫn chung đặt cuối cùng để không che các trang trò chơi (vd. /xs-dien-toan-123, /xs-than-tai-4)
 for _slug, _fn in sorted(_GAME_DAY_ROUTES, key=lambda x: -len(x[0])):
     router.add_api_route(f"/{_slug}-{{ds}}", _fn, response_class=HTMLResponse, include_in_schema=False)

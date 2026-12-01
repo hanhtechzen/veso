@@ -5,8 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TZ=Asia/Ho_Chi_Minh
 
 WORKDIR /app
+# fonts-dejavu-core: chữ tiếng Việt trong ảnh vé dò; ffmpeg: dựng video Reels
 RUN apt-get update \
- && apt-get install -y --no-install-recommends fonts-dejavu-core \
+ && apt-get install -y --no-install-recommends fonts-dejavu-core ffmpeg \
  && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml ./
 COPY xs247 ./xs247

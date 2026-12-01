@@ -591,6 +591,46 @@ Mỗi ngày ngay khi từng đài quay xong và công bố kết quả (3 miền
      ```
      Sau đó chạy `docker compose up -d` để áp dụng.
 
+### Video Reels tự động
+
+Reels được Facebook đưa tới cả người chưa theo dõi Page, nên kéo người xem mới tốt hơn bài ảnh. Mỗi kỳ, hệ thống dựng một video dọc 12 giây (khung 1080x1920: tiêu đề, Giải Đặc Biệt, tên miền, ảnh vé dò phóng to chậm) bằng ffmpeg, rồi đăng lên Reels của Page bằng cùng Page Access Token.
+
+1. Dựng lại image để có ffmpeg: `docker compose up -d --build`.
+2. Mở `/admin.html#facebook`, phần **Video Reels**: tích **Bật tự động đăng Reels**, chọn miền (mặc định chỉ Miền Bắc, vì mỗi đài là một video), bấm **Lưu cấu hình**.
+3. Ở khung **Xem trước**, bấm **Xem khung Reels** để xem khung hình, **Đăng Reels ngay** để đăng thử.
+4. Nhạc nền (tùy chọn): chép tệp nhạc **có bản quyền** vào thư mục `media/` cạnh `docker-compose.yml` (ví dụ `media/nhac-nen.mp3`), đặt `FACEBOOK_REELS_MUSIC=nhac-nen.mp3` trong `.env`, chạy `docker compose up -d`. Không đặt thì video không có nhạc. Nhạc "trending" của Facebook chỉ chèn được trong ứng dụng Facebook, không chèn được qua API.
+
+Dựng thử video ra tệp mà không đăng:
+
+```bash
+docker compose exec api python -m xs247.cli fb-reel --draw mb-mb-2026-10-29 --dry-run --out /tmp/reel.mp4
+docker compose cp api:/tmp/reel.mp4 ./reel.mp4
+```
+
+Lưu ý: mô tả Reels chỉ nêu kết quả chính thức. Không dùng các câu kiểu "đề về con gì", "soi cầu": Facebook dễ hạn chế phân phối hoặc gắn cờ Page.
+
+---
+
+## 7e. Báo Bing, Yandex ngay khi có kết quả (IndexNow)
+
+Khi một kỳ được công bố, hệ thống gửi ngay đường dẫn trang kết quả (ví dụ `/xsmn-26-10-2026`, `/xsmn`, `/xs-tp-hcm`, trang chủ) qua IndexNow. Bing, Yandex, Seznam, Naver dùng chung giao thức này nên trang được lập chỉ mục trong vài phút thay vì vài ngày.
+
+1. Tạo khóa:
+   ```bash
+   docker compose exec api python -m xs247.cli indexnow-key
+   ```
+2. Dán vào `.env` (cần `SITE_URL` là tên miền thật), rồi `docker compose up -d`:
+   ```env
+   SITE_URL=https://xs247.mobi
+   INDEXNOW_KEY=<khóa vừa tạo>
+   ```
+3. Kiểm tra: mở `https://xs247.mobi/<khóa>.txt` phải thấy đúng khóa; `docker compose exec api python -m xs247.cli doctor` báo **IndexNow: Đã bật**.
+4. Gửi thử một kỳ: `docker compose exec api python -m xs247.cli indexnow-submit --draw mb-mb-2026-10-29`.
+
+Khi chạy trên `localhost`, hệ thống tự bỏ qua IndexNow.
+
+**Google không dùng IndexNow.** Làm một lần bằng tay: vào [Google Search Console](https://search.google.com/search-console), thêm tên miền `xs247.mobi`, xác minh bằng bản ghi DNS, rồi ở mục **Sơ đồ trang web** gửi `https://xs247.mobi/sitemap.xml`. Google sẽ tự đọc lại sitemap định kỳ. Nên làm tương tự ở [Bing Webmaster Tools](https://www.bing.com/webmasters) (có thể nhập luôn từ Google Search Console) để xem số liệu.
+
 ---
 
 ## 8. Cảnh báo qua Telegram (tùy chọn)

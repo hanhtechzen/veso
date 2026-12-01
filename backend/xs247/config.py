@@ -60,6 +60,17 @@ class Settings(BaseSettings):
     facebook_footer: str = ""
     facebook_api_version: str = "v21.0"
     facebook_max_age_days: int = 1
+    # Reels: dựng video dọc 9:16 từ ảnh vé dò (cần ffmpeg) rồi đăng lên Page
+    facebook_reels_enabled: bool = False
+    facebook_reels_regions: str = "mb"
+    facebook_reels_seconds: int = 12
+    # Đường dẫn tệp nhạc nền (mp3/m4a) có bản quyền, trong container, ví dụ /app/media/nhac-nen.mp3; trống = không nhạc
+    facebook_reels_music: str = ""
+    ffmpeg_path: str = "ffmpeg"
+
+    # IndexNow: báo ngay cho Bing, Yandex... đường dẫn trang kết quả mới (khóa 8-128 ký tự chữ, số, gạch ngang)
+    indexnow_key: str = ""
+    indexnow_endpoint: str = "https://api.indexnow.org/indexnow"
 
     # AI (tùy chọn): khóa Claude API và mô hình dùng cho trợ lý, chọn số
     # Nhà cung cấp AI: "anthropic" (Claude) hoặc "openai" (mọi dịch vụ dùng chuẩn API của OpenAI:

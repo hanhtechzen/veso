@@ -40,6 +40,8 @@ services:
     command: >
       sh -c "python -m xs247.cli migrate &&
              uvicorn xs247.api.main:app --host 0.0.0.0 --port 8000 --workers $${API_WORKERS:-2} --proxy-headers --forwarded-allow-ips='*'"
+    volumes:
+      - ./media:/app/media:ro
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -56,6 +58,8 @@ services:
     command: ["python", "-m", "xs247.worker"]
     volumes:
       - rawdata:/data/raw
+      # Nhạc nền cho video Reels (tùy chọn): chép tệp vào ./media rồi đặt FACEBOOK_REELS_MUSIC=<tên tệp>
+      - ./media:/app/media:ro
     depends_on:
       api: {condition: service_healthy}
 

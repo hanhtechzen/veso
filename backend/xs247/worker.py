@@ -232,16 +232,30 @@ class Worker:
         from .notify import on_events
         from .news import service as news
         from .facebook import service as fb
+        from .seo import indexnow
+
+        background: set[asyncio.Task] = set()
+
+        async def promote(rows):
+            # Báo IndexNow trước (vài trăm ms), rồi đăng Facebook: bài ảnh vài giây, Reels phải dựng video vài chục giây
+            try:
+                await indexnow.on_events(self.pool, self.ctx.http, self.settings, rows)
+            except Exception:  # noqa: BLE001
+                log.exception("Lỗi khi báo IndexNow")
+            try:
+                await fb.on_events(self.pool, self.ctx.http, self.settings, rows)
+            except Exception:  # noqa: BLE001
+                log.exception("Lỗi khi đăng kết quả lên Facebook Page")
 
         async def after(rows):
             try:
                 await on_events(self.pool, self.ctx.http, self.settings, rows)
             except Exception:  # noqa: BLE001
                 log.exception("Lỗi khi gửi thông báo")
-            try:
-                await fb.on_events(self.pool, self.ctx.http, self.settings, rows)
-            except Exception:  # noqa: BLE001
-                log.exception("Lỗi khi đăng kết quả lên Facebook Page")
+            # Chạy nền: không để việc đăng mạng xã hội làm chậm việc chuyển sự kiện trực tiếp (SSE) kế tiếp
+            task = asyncio.create_task(promote(rows))
+            background.add(task)
+            task.add_done_callback(background.discard)
             try:
                 await news.on_events(self.pool, rows)
             except Exception:  # noqa: BLE001
