@@ -13,7 +13,10 @@
 <meta property="og:title" content="{{ title }}">
 <meta property="og:description" content="{{ description }}">
 <meta property="og:url" content="{{ canonical }}">
-<meta property="og:image" content="{{ site_url }}/icons/og.png">
+<meta property="og:image" content="{{ og_image or (site_url ~ '/icons/og.png') }}">
+{% if og_image %}<meta property="og:image:width" content="1080">
+<meta property="og:image:alt" content="{{ og_image_alt or title }}">{% endif %}
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#D7263D">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

@@ -5,7 +5,10 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import re
+from collections import OrderedDict
 from datetime import date, timedelta
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -172,7 +175,10 @@ async def _region_day(request: Request, region: str, day: date | None, is_latest
     desc = f"Kết quả {code} {D.weekday(day)} ngày {D.dmy(day)}" + (f" ({provs})" if provs else "") + ": đầy đủ giải đặc biệt đến giải " + ("bảy" if region == "mb" else "tám") + ", bảng lô tô đầu đuôi, in bảng dò vé."
     crumbs = [("/", "Trang chủ"), (f"/{slug}", f"Xổ số {D.REGION_NAMES[region]}")] + ([] if is_latest else [(f"/{slug}-{D.slug_date(day)}", D.dmy(day))])
     old = (date.today() - day).days > 2
+    site = request.app.state.settings.site_url.rstrip("/")
     return _render(request, "day.html", title=title, description=desc, crumbs=crumbs, active=region, region=region, slug=slug,
+                   og_image=_draw_image_url(site, draws[0]),
+                   og_image_alt=f"Bảng kết quả xổ số {draws[0]['pname']} ngày {D.dmy(day)}",
                    region_name=D.REGION_NAMES[region], h1=h1, summary=_summary(region, draws), draws=draws, display=D.DISPLAY[region],
                    iso=day.isoformat(), prev=prev, next=nxt,
                    prev_url=f"/{slug}-{D.slug_date(prev)}" if prev else None, prev_label=D.dmy(prev) if prev else "",
@@ -213,7 +219,10 @@ async def province_page(request: Request, code: str):
     days = ", ".join(D.WEEKDAY[r["iso_weekday"] - 1].lower() for r in sched)
     summary = f"Xổ số {p['name']} quay vào {days} hằng tuần, lúc {'16:15' if region == 'mn' else '17:15'}." + (
         f" Kỳ gần nhất ngày {D.dmy(draws[0]['draw_date'])}, giải đặc biệt {draws[0]['prizes'].get('db', ['?'])[0]}." if draws else "")
+    site = request.app.state.settings.site_url.rstrip("/")
     return _render(request, "province.html", title=f"Xổ số {p['name']}: kết quả mới nhất, các kỳ trước | XS247",
+                   og_image=_draw_image_url(site, draws[0] if draws else None),
+                   og_image_alt=f"Bảng kết quả xổ số {p['name']} kỳ gần nhất",
                    description=f"Kết quả xổ số {p['name']} mới nhất và 10 kỳ gần đây; lịch quay {days}; thống kê lô gan {p['name']}.",
                    crumbs=[("/", "Trang chủ"), (f"/{D.REGION_SLUG[region]}", f"Xổ số {D.REGION_NAMES[region]}"), (f"/xs-{code}", p["name"])],
                    active=region, region=region, slug=D.REGION_SLUG[region], region_name=D.REGION_NAMES[region], code=code, pname=p["name"],
@@ -282,7 +291,10 @@ async def _game_page(request: Request, g, day: date | None):
     when = f" {D.dmy(day)}" if day else " hôm nay"
     hub = ("/vietlott", "Vietlott") if g.family == "vietlott" else ("/xs-dien-toan", "Xổ số điện toán")
     crumbs = [("/", "Trang chủ"), hub, (f"/{g.slug}", g.name.replace("Vietlott ", ""))] + ([(f"/{g.slug}-{D.slug_date(day)}", D.dmy(day))] if day else [])
+    site = request.app.state.settings.site_url.rstrip("/")
     return _render(request, "game.html", title=f"{g.name}{when}: kết quả, các kỳ trước | XS247",
+                   og_image=_draw_image_url(site, main) if g.code not in ("keno", "bingo18") else None,
+                   og_image_alt=f"Bảng kết quả {g.name}{when}",
                    description=f"Kết quả {g.name}{when}. {summary} " + (g.schedule + ". " if g.schedule else "") + "Xem các kỳ trước và thống kê.",
                    crumbs=crumbs, active=g.family, region=g.code, g=g, h1=f"Kết quả {g.name}{when}", summary=summary, main=main,
                    day_draws=day_draws if (day and g.multi_daily) else [], recent=[] if day else recent, slug=g.slug, odds_text=odds,
@@ -519,16 +531,45 @@ async def stats_province(request: Request, code: str):
 
 
 # ---------------- sitemap, robots ----------------
+_SITEMAP_NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+
+
+async def _sitemap_sections(request: Request):
+    async with request.app.state.pool.connection() as conn:
+        return await D.sitemap_sections(conn, STATS_GAMES)
+
+
+def _xml(lines: list[str]) -> Response:
+    return Response("\n".join(['<?xml version="1.0" encoding="UTF-8"?>', *lines]), media_type="application/xml",
+                    headers={"Cache-Control": "public, max-age=1800"})
+
+
 @router.get("/sitemap.xml")
 async def sitemap(request: Request):
+    """Sitemap index: trỏ tới từng tệp sitemap theo mục (trang chính, tin tức, mỗi miền, mỗi trò chơi)."""
     site = request.app.state.settings.site_url.rstrip("/")
-    async with request.app.state.pool.connection() as conn:
-        entries = [("/", None)] + await D.sitemap_entries(conn)
-    body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    body = [f"<sitemapindex {_SITEMAP_NS}>"]
+    for name, entries in (await _sitemap_sections(request)).items():
+        if not entries:
+            continue
+        last = max((d for _, d in entries if d), default=None)
+        body.append(f"<sitemap><loc>{escape(f'{site}/sitemap-{name}.xml')}</loc>"
+                    + (f"<lastmod>{last.isoformat()}</lastmod>" if last else "") + "</sitemap>")
+    body.append("</sitemapindex>")
+    return _xml(body)
+
+
+@router.get("/sitemap-{name}.xml")
+async def sitemap_section(request: Request, name: str):
+    site = request.app.state.settings.site_url.rstrip("/")
+    entries = (await _sitemap_sections(request)).get(name)
+    if not entries:
+        return PlainTextResponse("Not found", status_code=404)
+    body = [f"<urlset {_SITEMAP_NS}>"]
     for path, lastmod in entries:
         body.append("<url><loc>" + escape(site + path) + "</loc>" + (f"<lastmod>{lastmod.isoformat()}</lastmod>" if lastmod else "") + "</url>")
     body.append("</urlset>")
-    return Response("\n".join(body), media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+    return _xml(body)
 
 
 @router.get("/nav.js")
@@ -569,6 +610,53 @@ async def robots(request: Request):
     site = request.app.state.settings.site_url.rstrip("/")
     txt = "User-agent: *\nAllow: /\nDisallow: /v1/\nDisallow: /admin.html\nDisallow: /chon-ngay\n\nSitemap: " + site + "/sitemap.xml\n"
     return PlainTextResponse(txt, headers={"Cache-Control": "public, max-age=86400"})
+
+
+_DRAW_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+){2,12}$")
+_IMG_CACHE: "OrderedDict[tuple[str, int], bytes]" = OrderedDict()
+_IMG_CACHE_MAX = 64
+
+
+def _draw_image_url(site: str, draw: dict | None) -> str | None:
+    """Ảnh chia sẻ (og:image) của một kỳ: bảng kết quả vẽ sẵn, thay cho logo chung."""
+    return f"{site}/anh-ket-qua/{draw['id']}.png" if draw and draw.get("id") else None
+
+
+@router.get("/anh-ket-qua/{draw_id}.png", include_in_schema=False)
+async def draw_image(request: Request, draw_id: str):
+    """Ảnh bảng kết quả của một kỳ (PNG 1080px) để Facebook, Zalo, Google hiện khi chia sẻ đường dẫn."""
+    from ..facebook.image import render_ticket_png
+    from ..facebook.service import load_draw_with_prizes
+    if not _DRAW_ID_RE.match(draw_id):
+        return PlainTextResponse("Not found", status_code=404)
+    async with request.app.state.pool.connection() as conn:
+        draw, prizes = await load_draw_with_prizes(conn, draw_id)
+    if not draw or not prizes:
+        return PlainTextResponse("Not found", status_code=404)
+    key = (draw_id, int(draw["current_version"]))
+    png = _IMG_CACHE.get(key)
+    if png is None:
+        s = request.app.state.settings
+        png = await asyncio.to_thread(render_ticket_png, draw["region_code"], draw, prizes,
+                                      site_name=s.site_name, site_url=s.site_url)
+        _IMG_CACHE[key] = png
+        while len(_IMG_CACHE) > _IMG_CACHE_MAX:
+            _IMG_CACHE.popitem(last=False)
+    else:
+        _IMG_CACHE.move_to_end(key)
+    old = (date.today() - draw["draw_date"]).days > 2
+    return Response(png, media_type="image/png",
+                    headers={"Cache-Control": f"public, max-age={86400 * 7 if old else 600}"})
+
+
+@router.get("/{key}.txt", include_in_schema=False)
+async def indexnow_key_file(request: Request, key: str):
+    """Tệp khóa IndexNow: công cụ tìm kiếm tải /<INDEXNOW_KEY>.txt để xác nhận trang là của mình."""
+    from ..seo.indexnow import key_valid
+    k = request.app.state.settings.indexnow_key.strip()
+    if not key_valid(k) or key != k:
+        return PlainTextResponse("Not found", status_code=404)
+    return PlainTextResponse(k, headers={"Cache-Control": "public, max-age=86400"})
 
 
 # Đường dẫn chung đặt cuối cùng để không che các trang trò chơi (vd. /xs-dien-toan-123, /xs-than-tai-4)
