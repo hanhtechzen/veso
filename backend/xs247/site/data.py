@@ -216,36 +216,59 @@ async def region_snapshot(conn, region: str) -> dict:
     return snap
 
 
-async def sitemap_entries(conn) -> list[tuple[str, date | None]]:
-    out: list[tuple[str, date | None]] = []
+# Trang công khai không phụ thuộc dữ liệu: trang máy chủ tạo và trang tĩnh (Caddy phục vụ từ web/)
+FIXED_PAGES = ("/lich-quay-xo-so", "/luat-choi", "/so-sanh", "/lien-he",
+               "/cong-cu/", "/live.html", "/thong-ke-phan-tich.html", "/choi-thu.html", "/do-ve-anh.html")
+SITEMAP_MAX_URLS = 50000  # giới hạn của giao thức sitemap cho mỗi tệp
+
+
+async def sitemap_sections(conn, stats_games: tuple[str, ...] = ()) -> dict[str, list[tuple[str, date | None]]]:
+    """Sitemap chia theo mục, mỗi mục một tệp: 'trang' (trang chính, trang đài, thống kê, trang tĩnh),
+    'tin-tuc', mỗi miền (xsmb, xsmn, xsmt) và mỗi trò chơi một tệp chứa các trang theo ngày."""
+    latest_by_prov = {r["province_code"]: r["d"] for r in await (await conn.execute(
+        """SELECT province_code, max(draw_date) AS d FROM lottery_draws
+            WHERE current_version IS NOT NULL GROUP BY province_code""")).fetchall()}
+    pages: list[tuple[str, date | None]] = [("/", max(latest_by_prov.values(), default=None))]
+    out: dict[str, list[tuple[str, date | None]]] = {"trang": pages}
     for region, slug in REGION_SLUG.items():
-        days = await (await conn.execute(
+        days = [r["draw_date"] for r in await (await conn.execute(
             """SELECT DISTINCT draw_date FROM lottery_draws WHERE region_code = %s AND current_version IS NOT NULL
-                ORDER BY draw_date DESC""", (region,))).fetchall()
+                ORDER BY draw_date DESC""", (region,))).fetchall()]
         if days:
-            out.append((f"/{slug}", days[0]["draw_date"]))
-            out.append((f"/thong-ke-{slug}", days[0]["draw_date"]))
+            pages.append((f"/{slug}", days[0]))
+            pages.append((f"/thong-ke-{slug}", days[0]))
             for n in (30, 60, 90):
-                out.append((f"/so-ket-qua-{slug}-{n}-ngay", days[0]["draw_date"]))
-        out += [(f"/{slug}-{slug_date(r['draw_date'])}", r["draw_date"]) for r in days]
+                pages.append((f"/so-ket-qua-{slug}-{n}-ngay", days[0]))
+            out[slug] = [(f"/{slug}-{slug_date(d)}", d) for d in days]
         if region != "mb":
             for p in await provinces_of(conn, region):
-                out.append((f"/xs-{p['code']}", None))
-                out.append((f"/thong-ke-xs-{p['code']}", None))
-    out += [("/vietlott", None), ("/xs-dien-toan", None)]
-    out += await news_sitemap_entries(conn)
+                last = latest_by_prov.get(p["code"])
+                pages.append((f"/xs-{p['code']}", last))
+                pages.append((f"/thong-ke-xs-{p['code']}", last))
+    vl_last = max((latest_by_prov.get(g.code) for g in GAMES.values() if g.family == "vietlott"
+                   and latest_by_prov.get(g.code)), default=None)
+    dt_last = max((latest_by_prov.get(g.code) for g in GAMES.values() if g.family == "dientoan"
+                   and latest_by_prov.get(g.code)), default=None)
+    pages += [("/vietlott", vl_last), ("/xs-dien-toan", dt_last)]
     for g in GAMES.values():
-        days = await (await conn.execute(
-            """SELECT DISTINCT draw_date FROM lottery_draws WHERE province_code = %s AND current_version IS NOT NULL
-                ORDER BY draw_date DESC""", (g.code,))).fetchall()
-        if not days:
-            out.append((f"/{g.slug}", None))
-        if days:
-            out.append((f"/{g.slug}", days[0]["draw_date"]))
-            if g.code in ("power655", "mega645"):
-                out.append((f"/thong-ke-{g.slug}", days[0]["draw_date"]))
-        out += [(f"/{g.slug}-{slug_date(r['draw_date'])}", r["draw_date"]) for r in days]
-    return out
+        last = latest_by_prov.get(g.code)
+        pages.append((f"/{g.slug}", last))
+        if last and g.code in stats_games:
+            pages.append((f"/thong-ke-{g.slug}", last))
+        if last:
+            days = [r["draw_date"] for r in await (await conn.execute(
+                """SELECT DISTINCT draw_date FROM lottery_draws WHERE province_code = %s AND current_version IS NOT NULL
+                    ORDER BY draw_date DESC""", (g.code,))).fetchall()]
+            if days:
+                out[g.slug] = [(f"/{g.slug}-{slug_date(d)}", d) for d in days]
+    pages += [(p, None) for p in FIXED_PAGES]
+    out["tin-tuc"] = await news_sitemap_entries(conn)
+    # Mục nào vượt giới hạn 50.000 đường dẫn thì tách thành nhiều tệp: xsmn, xsmn-2, ...
+    split: dict[str, list[tuple[str, date | None]]] = {}
+    for name, entries in out.items():
+        for i in range(0, max(len(entries), 1), SITEMAP_MAX_URLS):
+            split[name if i == 0 else f"{name}-{i // SITEMAP_MAX_URLS + 1}"] = entries[i:i + SITEMAP_MAX_URLS]
+    return split
 
 
 # ---------------- tin tức ----------------
