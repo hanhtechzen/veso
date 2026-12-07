@@ -15,7 +15,7 @@
 	redir /du-doan.html /thong-ke-phan-tich.html 301
 
 	# Tệp tĩnh: công cụ tương tác, trang trực tiếp, thống kê phân tích, quản trị, ứng dụng cài đặt (PWA)
-	@static path /assets/* /icons/* /cong-cu /cong-cu/* /live.html /thong-ke-phan-tich.html /choi-thu.html /do-ve-anh.html /admin.html /sw.js /manifest.webmanifest /offline.html /favicon.svg /favicon.ico
+	@static path /assets/* /icons/* /cong-cu /cong-cu/* /live.html /thong-ke-phan-tich.html /choi-thu.html /do-ve-anh.html /admin.html /sw.js /manifest.webmanifest /offline.html /favicon.svg /favicon.ico /google*.html
 	handle @static {
 		root * /srv/web
 		@sw path /sw.js
