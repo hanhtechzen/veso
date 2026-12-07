@@ -413,3 +413,21 @@ div.lt .lt-n{width:32px!important;height:32px!important}
 
 /* Tin tức: tên đài không bẻ dòng */
 .news-tbl td:first-child,.news-tbl th:first-child{white-space:nowrap}
+
+/* Bảng kết quả: số kiểu Arial đậm, nét rõ, không giãn chữ (giống bảng giấy truyền thống) */
+table.kq .n{font-family:Arial,"Helvetica Neue",Helvetica,"Liberation Sans",Roboto,sans-serif;font-weight:700;letter-spacing:0;color:#111}
+table.kq tr.g-db .n{letter-spacing:.02em;color:#D7263D}
+table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#E0182D}
+@media (prefers-color-scheme:dark){table.kq .n{color:var(--ink)}table.kq tr.g-db .n,table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#FF6B6B}}
+@media print{table.kq .n,table.kq tr.g-db .n,table.kq tr.g-g7 .n,table.kq tr.g-g8 .n{color:#000}}
+/* Miền Bắc: số trong mỗi giải xếp lưới ngang (G2 2 cột, G3/G5/G6 3 cột, G4/G7 4 cột), G7 màu đỏ */
+table.kq-mb .ng{display:grid;gap:0 6px;align-items:center}
+table.kq-mb .ng.c2{grid-template-columns:repeat(2,1fr)}
+table.kq-mb .ng.c3{grid-template-columns:repeat(3,1fr)}
+table.kq-mb .ng.c4{grid-template-columns:repeat(4,1fr)}
+table.kq-mb tbody td{padding:6px 4px}
+table.kq-mb tbody tr:nth-child(even) td{background:var(--surface-2)}
+table.kq-mb .n{font-size:1.5rem;line-height:1.6}
+table.kq-mb tr.g-db .n{font-size:2.1rem}
+table.kq-mb tr.g-g7 .n{font-size:1.75rem}
+@media (max-width:420px){table.kq-mb .n{font-size:1.22rem}table.kq-mb tr.g-g7 .n{font-size:1.45rem}table.kq-mb tr.g-db .n{font-size:1.8rem}}

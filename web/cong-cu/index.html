@@ -538,14 +538,21 @@ table.kq thead th a{color:#fff;text-decoration:none}
 table.kq thead th small{display:block;font-weight:500;opacity:.85;font-size:.72rem}
 table.kq tbody th{width:68px;font-size:.8rem;color:var(--muted);font-weight:700;background:var(--surface-2);white-space:nowrap}
 table.kq tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
-.kn{display:block;font:600 1.12rem/1.5 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--ink)}
-.kn .pre{color:var(--muted);font-weight:500}
+.kn{display:block;font:700 1.15rem/1.6 Arial,"Helvetica Neue",Helvetica,"Liberation Sans",Roboto,sans-serif;letter-spacing:0;color:#111}
+@media (prefers-color-scheme:dark){.kn{color:var(--ink)}}
+.kn .pre{color:inherit;font-weight:inherit}
 .kn .lst{font-weight:700}
 .kn.mode2 .pre,.kn.mode3 .pre{display:none}
 tr.g-db .kn{font-size:1.45rem;color:var(--red);font-weight:700}
 tr.g-db .kn .lst{color:var(--red)}
 tr.g-db .kn .pre{color:color-mix(in srgb,var(--red) 70%,var(--muted))}
-tr.g-8 .kn,tr.g-7.mb .kn{color:var(--acc)}
+tr.g-8 .kn,tr.g-7.mb .kn{color:var(--red)}
+tr.g-7.mb .kn{font-size:1.45rem}
+tr.g-db .kn,tr.g-db .kn .pre{color:var(--red)}
+tr.mb .kn{font-size:1.4rem}
+tr.g-db.mb .kn{font-size:2rem}
+.ng{display:grid;gap:0 6px;align-items:center}.ng.c2{grid-template-columns:repeat(2,1fr)}.ng.c3{grid-template-columns:repeat(3,1fr)}.ng.c4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:420px){tr.mb .kn{font-size:1.15rem}tr.g-7.mb .kn{font-size:1.35rem}tr.g-db.mb .kn{font-size:1.7rem}}
 .kn.hit{background:var(--gold);color:#141B2D!important;border-radius:8px;box-shadow:0 0 0 2px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 70%,transparent)}
 .kn.hit .pre,.kn.hit .lst{color:#141B2D!important}
 /* bảng lô tô đầu đuôi */
@@ -2559,6 +2566,8 @@ function hubLatest(r, before) {
   else for (const p in RGD[r]) for (const d of RGD[r][p]) if (d.t <= before && d.t > best) best = d.t;
   return best || null;
 }
+// Miền Bắc: số mỗi giải xếp lưới ngang như bảng kết quả truyền thống
+const MB_COLS = {g2: 2, g3: 3, g4: 4, g5: 3, g6: 3, g7: 4};
 function fmtNum(n, mode, hit) {
   const k = mode === '2' ? 2 : mode === '3' ? 3 : 2;
   const cut = Math.max(0, n.length - k);
@@ -2610,7 +2619,8 @@ function hubRender() {
     '<th scope="col"><a href="#' + r + '-ket-qua">' + esc(provName(r, d.prov)) + '</a>' + (mb ? '<small>' + dmy(d.t) + '</small>' : '') + '</th>').join('') + '</tr></thead><tbody>';
   for (const k of R.display) {
     html += '<tr class="g-' + k.replace('g', '') + (mb ? ' mb' : '') + '"><th scope="row">' + (k === 'db' ? 'ĐB' : 'G' + k.slice(1)) + '</th>' +
-      draws.map(d => '<td>' + d.pr[k].map(n => fmtNum(n, HUB.mode, hubMatch(n))).join('') + '</td>').join('') + '</tr>';
+      draws.map(d => { const c = mb && MB_COLS[k], inner = d.pr[k].map(n => fmtNum(n, HUB.mode, hubMatch(n))).join('');
+        return '<td>' + (c ? '<div class="ng c' + c + '">' + inner + '</div>' : inner) + '</td>'; }).join('') + '</tr>';
   }
   html += '</tbody></table></div>';
   $('#hubResult').innerHTML = html;
