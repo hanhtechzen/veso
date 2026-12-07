@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import inspect
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 
@@ -14,7 +14,7 @@ from PIL import Image
 
 from xs247.api import admin
 from xs247.api.errors import install
-from xs247.config import Settings
+from xs247.config import VN_TZ, Settings
 from xs247.facebook.format import draw_url, format_caption
 from xs247.facebook.image import render_ticket_png
 from xs247.facebook.service import mask_token, on_events, post_draw, sweep, verify_page_token
@@ -238,7 +238,8 @@ class FakePool:
 
 
 async def test_on_events_posts_photo_once_and_skips_duplicate_and_old_backfill():
-    today = date(2026, 11, 30)
+    # on_events lấy ngày thật theo giờ Việt Nam, nên kỳ "hôm nay" phải là ngày chạy test
+    today = datetime.now(VN_TZ).date()
     st = FakeState(today)
     pool = FakePool(st)
     calls: list[httpx.Request] = []
