@@ -51,10 +51,12 @@ _SANS_BOLD = [
     "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
 ]
+# Chữ số trong bảng: kiểu Arial đậm (Liberation Sans cùng số đo với Arial trên Linux), giống bảng kết quả trên web
 _MONO_BOLD = [
-    "C:/Windows/Fonts/consolab.ttf",
-    "C:/Windows/Fonts/segoeuib.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+    "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 
@@ -94,7 +96,7 @@ def _chunk_rows(nums: list[str], region: str, code: str) -> list[list[str]]:
     if n <= 3:
         return [nums]
     if n == 4:
-        return [nums[:4]] if len(nums[0]) <= 2 else [nums[:2], nums[2:]]
+        return [nums[:4]]
     if n == 6:
         return [nums[:3], nums[3:]]
     if n == 7:
@@ -252,7 +254,7 @@ def _render_traditional(region: str, draw_info: dict, prizes: dict[str, list[str
                 cx1 = int(nx0 + (c_i + 1) * cw)
                 if c_i > 0:
                     d.line((cx0, ry0 + 10, cx0, ry1 - 10), fill=LINE, width=1)
-                spaced = " ".join(num) if is_db else num
+                spaced = num
                 _draw_centered(d, (cx0 + 6, ry0, cx1 - 6, ry1), spaced, n_font, n_color)
         cy += rh
 
