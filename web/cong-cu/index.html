@@ -546,13 +546,15 @@ table.kq tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-
 tr.g-db .kn{font-size:1.45rem;color:var(--red);font-weight:700}
 tr.g-db .kn .lst{color:var(--red)}
 tr.g-db .kn .pre{color:color-mix(in srgb,var(--red) 70%,var(--muted))}
-tr.g-8 .kn,tr.g-7.mb .kn{color:var(--red)}
-tr.g-7.mb .kn{font-size:1.45rem}
+tr.g-8 .kn,tr.g-7.mb:not(.one) .kn{color:var(--red)}
+tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.45rem}
 tr.g-db .kn,tr.g-db .kn .pre{color:var(--red)}
 tr.mb .kn{font-size:1.4rem}
 tr.g-db.mb .kn{font-size:2rem}
 .ng{display:grid;gap:0 6px;align-items:center}.ng.c2{grid-template-columns:repeat(2,1fr)}.ng.c3{grid-template-columns:repeat(3,1fr)}.ng.c4{grid-template-columns:repeat(4,1fr)}
-@media (max-width:420px){tr.mb .kn{font-size:1.15rem}tr.g-7.mb .kn{font-size:1.35rem}tr.g-db.mb .kn{font-size:1.7rem}}
+tr.many .kn{font-size:1.2rem}tr.g-db.many .kn{font-size:1.45rem}tr.g-8.many .kn{font-size:1.4rem}
+@media (max-width:420px){tr.mb .kn{font-size:1.15rem}tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.35rem}tr.g-db.mb .kn{font-size:1.7rem}}
+@media (max-width:420px){tr.many .kn{font-size:1rem}tr.g-db.many .kn{font-size:1.12rem}tr.g-8.many .kn{font-size:1.18rem}}
 .kn.hit{background:var(--gold);color:#141B2D!important;border-radius:8px;box-shadow:0 0 0 2px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 70%,transparent)}
 .kn.hit .pre,.kn.hit .lst{color:#141B2D!important}
 /* bảng lô tô đầu đuôi */
@@ -2568,6 +2570,8 @@ function hubLatest(r, before) {
 }
 // Miền Bắc: số mỗi giải xếp lưới ngang như bảng kết quả truyền thống
 const MB_COLS = {g2: 2, g3: 3, g4: 4, g5: 3, g6: 3, g7: 4};
+// Miền Nam/Trung: 1 đài xếp lưới đầy đủ, 2 đài chỉ G4/G3 2 cột, 3–4 đài xếp dọc (cột hẹp)
+const ONE_COLS = {g6: 3, g4: 4, g3: 2}, TWO_COLS = {g4: 2, g3: 2};
 function fmtNum(n, mode, hit) {
   const k = mode === '2' ? 2 : mode === '3' ? 3 : 2;
   const cut = Math.max(0, n.length - k);
@@ -2618,8 +2622,8 @@ function hubRender() {
   let html = '<div class="kq-wrap"><table class="kq"><thead><tr><th>Giải</th>' + draws.map(d =>
     '<th scope="col"><a href="#' + r + '-ket-qua">' + esc(provName(r, d.prov)) + '</a>' + (mb ? '<small>' + dmy(d.t) + '</small>' : '') + '</th>').join('') + '</tr></thead><tbody>';
   for (const k of R.display) {
-    html += '<tr class="g-' + k.replace('g', '') + (mb ? ' mb' : '') + '"><th scope="row">' + (k === 'db' ? 'ĐB' : 'G' + k.slice(1)) + '</th>' +
-      draws.map(d => { const c = mb && MB_COLS[k], inner = d.pr[k].map(n => fmtNum(n, HUB.mode, hubMatch(n))).join('');
+    html += '<tr class="g-' + k.replace('g', '') + ' mb' + (mb ? '' : ' one') + (draws.length >= 3 ? ' many' : '') + '"><th scope="row">' + (k === 'db' ? 'ĐB' : 'G' + k.slice(1)) + '</th>' +
+      draws.map(d => { const c = mb ? MB_COLS[k] : draws.length === 1 ? ONE_COLS[k] : draws.length === 2 ? TWO_COLS[k] : 0, inner = d.pr[k].map(n => fmtNum(n, HUB.mode, hubMatch(n))).join('');
         return '<td>' + (c ? '<div class="ng c' + c + '">' + inner + '</div>' : inner) + '</td>'; }).join('') + '</tr>';
   }
   html += '</tbody></table></div>';
