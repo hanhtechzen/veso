@@ -547,21 +547,20 @@ tr.g-db .kn{font-size:1.45rem;color:var(--red);font-weight:700}
 tr.g-db .kn .lst{color:var(--red)}
 tr.g-db .kn .pre{color:color-mix(in srgb,var(--red) 70%,var(--muted))}
 tr.g-8 .kn,tr.g-7.mb:not(.one) .kn{color:var(--red)}
-tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.45rem}
 tr.g-db .kn,tr.g-db .kn .pre{color:var(--red)}
-tr.mb .kn{font-size:1.4rem}
-tr.g-db.mb .kn{font-size:2rem}
+/* Cỡ chữ đồng nhất cho mọi bảng, giống trang chủ */
+tr.mb .kn{font-size:1.35rem}
+tr.g-db.mb .kn{font-size:1.9rem}
+tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.6rem}
 table.kq tbody td+td,table.kq thead th+th{border-left:1px solid var(--line)}
 .ng{display:grid;gap:0 10px;align-items:center}.ng.c2{grid-template-columns:repeat(2,1fr)}.ng.c3{grid-template-columns:repeat(3,1fr)}.ng.c4{grid-template-columns:repeat(4,1fr)}
-tr.many .kn{font-size:1.2rem}tr.g-db.many .kn{font-size:1.45rem}tr.g-8.many .kn{font-size:1.4rem}
-@media (max-width:420px){tr.mb .kn{font-size:1.15rem}tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.35rem}tr.g-db.mb .kn{font-size:1.7rem}}
+@media (max-width:420px){tr.mb .kn{font-size:1.1rem}tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.3rem}tr.g-db.mb .kn{font-size:1.5rem}table.kq-n4 tr.g-db .kn{font-size:1.1rem}table.kq-n4 tbody td{padding:8px 2px}}
 table.kq-n2 tr.g-6 .ng,table.kq-n3 .ng,table.kq-n4 .ng{display:block}
 @container (min-width:460px){table.kq-n2 tr.g-6 .ng{display:grid}}
 @container (min-width:440px){table.kq-n3 tr:not(.g-6) .ng{display:grid}}
 @container (min-width:620px){table.kq-n3 tr.g-6 .ng{display:grid}}
 @container (min-width:560px){table.kq-n4 tr:not(.g-6) .ng{display:grid}}
 @container (min-width:800px){table.kq-n4 tr.g-6 .ng{display:grid}}
-@media (max-width:420px){tr.many .kn{font-size:1rem}tr.g-db.many .kn{font-size:1.12rem}tr.g-8.many .kn{font-size:1.18rem}}
 .kn.hit{background:var(--gold);color:#141B2D!important;border-radius:8px;box-shadow:0 0 0 2px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 70%,transparent)}
 .kn.hit .pre,.kn.hit .lst{color:#141B2D!important}
 /* bảng lô tô đầu đuôi */
