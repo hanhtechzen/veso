@@ -684,6 +684,7 @@ def _req_settings(request: Request):
 
 @router.get("/facebook")
 async def get_facebook_admin(request: Request, limit: int = Query(50, ge=1, le=200), _: Admin = Depends(require("viewer"))):
+    from ..facebook.reels import ffmpeg_available
     from ..facebook.service import load_config, mask_token
     s = _req_settings(request)
     async with request.app.state.pool.connection() as conn:
@@ -692,6 +693,14 @@ async def get_facebook_admin(request: Request, limit: int = Query(50, ge=1, le=2
             """SELECT fp.draw_id, fp.region_code, fp.province_code, fp.draw_date, fp.version, fp.status,
                       fp.fb_post_id, fp.attempts, fp.last_error, fp.posted_at, fp.updated_at, p.name AS pname
                  FROM facebook_posts fp
+                 LEFT JOIN provinces p ON p.code = fp.province_code
+                ORDER BY fp.updated_at DESC, fp.draw_id DESC LIMIT %s""",
+            (limit,),
+        )).fetchall()
+        reels = await (await conn.execute(
+            """SELECT fp.draw_id, fp.region_code, fp.province_code, fp.draw_date, fp.version, fp.status,
+                      fp.fb_post_id, fp.attempts, fp.last_error, fp.posted_at, fp.updated_at, p.name AS pname
+                 FROM facebook_reels fp
                  LEFT JOIN provinces p ON p.code = fp.province_code
                 ORDER BY fp.updated_at DESC, fp.draw_id DESC LIMIT %s""",
             (limit,),
@@ -713,8 +722,13 @@ async def get_facebook_admin(request: Request, limit: int = Query(50, ge=1, le=2
             "with_image": cfg.with_image,
             "include_loto": cfg.include_loto,
             "footer_note": cfg.footer_note,
+            "reels_enabled": cfg.reels_enabled,
+            "reels_regions": list(cfg.reels_regions),
+            "reels_music": bool(cfg.reels_music),
+            "ffmpeg_ok": ffmpeg_available(cfg.ffmpeg_path),
         },
         "posts": [_row_out(r) for r in posts],
+        "reels": [_row_out(r) for r in reels],
         "recent_draws": [_row_out(r) for r in recent_draws],
     }
 
@@ -729,21 +743,28 @@ class FacebookConfigPatch(BaseModel):
     with_image: bool | None = None
     include_loto: bool | None = None
     footer_note: str | None = Field(None, max_length=1000)
+    reels_enabled: bool | None = None
+    reels_regions: list[str] | None = None
+
+
+def _clean_regions(regions: list[str] | None) -> list[str] | None:
+    if regions is None:
+        return None
+    cleaned = [r.strip().lower() for r in regions if r.strip()]
+    invalid = [r for r in cleaned if r not in ALLOWED_FB_REGIONS]
+    if invalid:
+        raise ApiError(400, "invalid_param", f"Miền không hợp lệ: {', '.join(invalid)}")
+    if not cleaned:
+        raise ApiError(400, "invalid_param", "Cần chọn ít nhất một miền/loại xổ số")
+    return cleaned
 
 
 @router.patch("/facebook")
 async def patch_facebook_config(request: Request, body: FacebookConfigPatch, who: Admin = Depends(require("admin"))):
     from ..facebook.service import load_config
     s = _req_settings(request)
-    if body.regions is not None:
-        cleaned_regions = [r.strip().lower() for r in body.regions if r.strip()]
-        invalid = [r for r in cleaned_regions if r not in ALLOWED_FB_REGIONS]
-        if invalid:
-            raise ApiError(400, "invalid_param", f"Miền không hợp lệ: {', '.join(invalid)}")
-        if not cleaned_regions:
-            raise ApiError(400, "invalid_param", "Cần chọn ít nhất một miền/loại xổ số")
-    else:
-        cleaned_regions = None
+    cleaned_regions = _clean_regions(body.regions)
+    reels_regions = _clean_regions(body.reels_regions)
 
     async with request.app.state.pool.connection() as conn:
         await conn.execute("INSERT INTO facebook_config (id) VALUES (1) ON CONFLICT DO NOTHING")
@@ -773,10 +794,14 @@ async def patch_facebook_config(request: Request, body: FacebookConfigPatch, who
         if body.footer_note is not None:
             note = body.footer_note.strip()
             sets.append("footer_note = %s"); args.append(note); audit_after["footer_note"] = note
+        if body.reels_enabled is not None:
+            sets.append("reels_enabled = %s"); args.append(body.reels_enabled); audit_after["reels_enabled"] = body.reels_enabled
+        if reels_regions is not None:
+            sets.append("reels_regions = %s"); args.append(reels_regions); audit_after["reels_regions"] = reels_regions
 
         await conn.execute(f"UPDATE facebook_config SET {', '.join(sets)} WHERE id = 1", tuple(args))
         cfg = await load_config(conn, s)
-        if cfg.enabled and not cfg.has_credentials:
+        if (cfg.enabled or cfg.reels_enabled) and not cfg.has_credentials:
             raise ApiError(400, "invalid_param", "Cần nhập Page ID và Page Access Token trước khi bật tự động đăng")
         await audit(conn, who.actor, "update_facebook", "facebook_config", "1",
                     {"enabled": cur_row["enabled"], "page_id": cur_row["page_id"]} if cur_row else None, audit_after)
@@ -851,20 +876,35 @@ async def preview_facebook_caption(request: Request, draw_id: str, _: Admin = De
     return {"draw_id": draw_id, "caption": caption, "image_url": f"/v1/admin/facebook/preview/{draw_id}.png"}
 
 
-@router.post("/facebook/post/{draw_id}")
-async def post_facebook_manual(request: Request, draw_id: str, who: Admin = Depends(require("editor"))):
+@router.get("/facebook/reel-preview/{draw_id}.png")
+async def preview_reel_frame(request: Request, draw_id: str, _: Admin = Depends(require("viewer"))):
+    """Khung hình dọc của video Reels (xem nhanh, không dựng video)."""
+    from fastapi.responses import Response
+    from ..facebook.reels import render_reel_frame
+    from ..facebook.service import load_draw_with_prizes
+    s = _req_settings(request)
+    async with request.app.state.pool.connection() as conn:
+        draw, prizes = await load_draw_with_prizes(conn, draw_id)
+    if not draw or not prizes:
+        raise ApiError(404, "draw_not_found", "Kỳ quay chưa tồn tại hoặc chưa được công bố")
+    png = render_reel_frame(draw["region_code"], draw, prizes, site_name=s.site_name, site_url=s.site_url)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+async def _manual_post(request: Request, draw_id: str, who: Admin, kind: str):
     from ..collector.context import make_http
-    from ..facebook.service import post_draw
+    from ..facebook.service import post_draw, post_reel
+    fn = post_draw if kind == "photo" else post_reel
     s = _req_settings(request)
     http = getattr(getattr(request.app.state, "collector", None), "http", None) or getattr(request.app.state, "http", None)
     if http is not None:
-        res = await post_draw(request.app.state.pool, http, s, draw_id, force=True)
+        res = await fn(request.app.state.pool, http, s, draw_id, force=True)
     else:
         async with make_http(s) as client:
-            res = await post_draw(request.app.state.pool, client, s, draw_id, force=True)
+            res = await fn(request.app.state.pool, client, s, draw_id, force=True)
     async with request.app.state.pool.connection() as conn:
-        await audit(conn, who.actor, "facebook_post", "lottery_draws", draw_id, None,
-                    {"status": res.get("status"), "fb_post_id": res.get("fb_post_id")})
+        await audit(conn, who.actor, "facebook_post" if kind == "photo" else "facebook_reel", "lottery_draws",
+                    draw_id, None, {"status": res.get("status"), "fb_post_id": res.get("fb_post_id")})
     if res.get("status") == "posted":
         return res
     reason_map = {
@@ -874,4 +914,14 @@ async def post_facebook_manual(request: Request, draw_id: str, who: Admin = Depe
     }
     msg = res.get("error") or reason_map.get(res.get("reason") or "", "Không đăng được lên Facebook Page")
     raise ApiError(400, "facebook_error", msg)
+
+
+@router.post("/facebook/post/{draw_id}")
+async def post_facebook_manual(request: Request, draw_id: str, who: Admin = Depends(require("editor"))):
+    return await _manual_post(request, draw_id, who, "photo")
+
+
+@router.post("/facebook/reel/{draw_id}")
+async def post_facebook_reel_manual(request: Request, draw_id: str, who: Admin = Depends(require("editor"))):
+    return await _manual_post(request, draw_id, who, "reel")
 

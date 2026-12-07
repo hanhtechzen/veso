@@ -248,6 +248,19 @@ svg.an rect.bar:hover{opacity:.8}
         </div>
         <label for="fbFooter">Chữ ký cuối bài (tùy chọn: tên đại lý vé số, địa chỉ, SĐT/Zalo đổi thưởng...)</label>
         <textarea id="fbFooter" rows="2" placeholder="Ví dụ: Đại lý vé số Minh Phát - Đổi số trúng hoa hồng thấp - ĐT/Zalo: 09xx xxx xxx"></textarea>
+        <h3 style="margin:18px 0 4px">Video Reels</h3>
+        <p class="lead" style="margin:0 0 6px;font-size:.88rem">Dựng video dọc 12 giây từ ảnh vé dò và đăng lên Reels: Reels được Facebook đưa tới cả người chưa theo dõi Page. <span id="fbFfmpegHint"></span></p>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px">
+          <input type="checkbox" id="fbReelsEnabled" style="width:auto">
+          <span>Bật tự động đăng Reels khi có kết quả</span>
+        </label>
+        <div class="row" id="fbReelsRegions" style="gap:14px;align-items:center;margin-top:6px">
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mb" style="width:auto"> Miền Bắc (XSMB)</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mn" style="width:auto"> Miền Nam (từng đài)</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mt" style="width:auto"> Miền Trung (từng đài)</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="vl" style="width:auto"> Power 6/55</label>
+          <label style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center;flex:none"><input type="checkbox" value="mega" style="width:auto"> Mega 6/45</label>
+        </div>
         <div class="row" style="margin-top:14px;flex:none">
           <button class="btn" type="button" id="fbSave">Lưu cấu hình</button>
           <button class="btn ghost" type="button" id="fbTest">Kiểm tra kết nối Page</button>
@@ -270,17 +283,30 @@ svg.an rect.bar:hover{opacity:.8}
             <button class="btn ghost" type="button" id="fbPreviewBtn">Xem trước ảnh &amp; bài</button>
             <button class="btn good" type="button" id="fbPostNow">Đăng lên Facebook ngay</button>
           </div>
+          <div style="flex:none">
+            <button class="btn ghost" type="button" id="fbReelPreviewBtn">Xem khung Reels</button>
+            <button class="btn good" type="button" id="fbReelNow">Đăng Reels ngay</button>
+          </div>
         </div>
         <p class="msg" id="fbPostMsg" role="status"></p>
         <div class="grid2" id="fbPreviewBox" style="margin-top:14px;align-items:start" hidden>
           <div><img id="fbPreviewImg" alt="Ảnh vé dò xem trước" style="width:100%;max-width:460px;border-radius:12px;border:1px solid var(--line);display:block"></div>
           <div><label style="margin-top:0">Nội dung chữ sẽ đăng kèm ảnh</label><pre id="fbPreviewCap" class="ct-msg" style="font:inherit;font-size:.9rem;margin:0;max-height:540px;overflow:auto"></pre></div>
         </div>
+        <div id="fbReelPreviewBox" style="margin-top:14px" hidden>
+          <label style="margin-top:0">Khung hình video Reels (video phóng to chậm khung này trong 12 giây)</label>
+          <img id="fbReelPreviewImg" alt="Khung hình Reels xem trước" style="width:100%;max-width:300px;border-radius:12px;border:1px solid var(--line);display:block">
+        </div>
       </div>
 
       <div class="card">
         <h2>Lịch sử đăng bài gần đây</h2>
         <div class="tw"><table><thead><tr><th>Thời gian</th><th>Kỳ quay</th><th>Đài / Miền</th><th>Trạng thái</th><th>Số lần thử</th><th></th></tr></thead><tbody id="fbPostsBody"></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Lịch sử đăng Reels</h2>
+        <div class="tw"><table><thead><tr><th>Thời gian</th><th>Kỳ quay</th><th>Đài / Miền</th><th>Trạng thái</th><th>Số lần thử</th><th></th></tr></thead><tbody id="fbReelsBody"></tbody></table></div>
       </div>
     </section>
 
@@ -651,7 +677,7 @@ const ACTION = {login:'Đăng nhập', logout:'Đăng xuất', login_failed:'Đ�
   needs_review:'Chuyển cần kiểm tra', collect:'Tải lại', update_source:'Đổi cấu hình nguồn', enable_source:'Bật nguồn', disable_source:'Tắt nguồn',
   create_user:'Tạo tài khoản', update_contact:'Xử lý liên hệ', update_member:'Sửa thành viên', delete_member:'Xóa thành viên', update_user:'Sửa tài khoản', reset_user:'Đặt lại tài khoản', change_password:'Đổi mật khẩu',
   enable_totp:'Bật 2 lớp', disable_totp:'Tắt 2 lớp', sources_conflict:'Nguồn lệch nhau', validation_failed:'Sai cơ cấu giải', differs_from_published:'Khác bản đã công bố',
-  update_facebook:'Cấu hình Facebook Page', facebook_post:'Đăng Facebook Page'};
+  update_facebook:'Cấu hình Facebook Page', facebook_post:'Đăng Facebook Page', facebook_reel:'Đăng Reels Facebook'};
 $('#aGo').addEventListener('click', loadAudit);
 async function loadAudit() {
   const tb = $('#aBody'), f = $('#aFilter').value.trim();
@@ -929,20 +955,33 @@ async function loadFacebook() {
       `<option value="${esc(r.id)}">${esc(r.pname || r.id)} (${esc(dmyIso(r.draw_date))}) — ${esc(r.id)}</option>`).join('');
     if (!$('#fbDrawId').value && rec.length) $('#fbDrawId').value = rec[0].id;
 
-    const posts = d.posts || [];
-    tb.innerHTML = posts.length ? posts.map(p => {
-      const fbUrl = p.fb_post_id ? `https://www.facebook.com/${encodeURIComponent(p.fb_post_id)}` : '';
-      const st = p.status === 'posted' ? '<span class="pill good">Đã đăng</span>'
-        : p.status === 'failed' ? '<span class="pill bad">Lỗi</span>' : '<span class="pill warn">Đang gửi</span>';
-      return `<tr><td style="white-space:nowrap">${fmtTime(p.posted_at || p.updated_at)}</td>
-        <td class="mono">${esc(p.draw_id)}</td>
-        <td>${esc(p.pname || p.province_code)} · ${esc(dmyIso(p.draw_date))}</td>
-        <td>${st} ${fbUrl ? `<a href="${esc(fbUrl)}" target="_blank" rel="noopener" style="font-size:.82rem;margin-left:6px">Mở bài ↗</a>` : ''}
-          ${p.last_error ? `<div class="msg bad" style="margin:4px 0 0;font-size:.8rem">${esc(p.last_error)}</div>` : ''}</td>
-        <td>${p.attempts || 1}</td>
-        <td style="white-space:nowrap">${isEd ? `<button class="btn ghost small" type="button" data-fb-repost="${esc(p.draw_id)}">Đăng lại</button>` : ''}</td></tr>`;
-    }).join('') : '<tr><td colspan="6">Chưa có bài đăng nào.</td></tr>';
+    $('#fbReelsEnabled').checked = !!c.reels_enabled;
+    const rregs = new Set(c.reels_regions || []);
+    $$('#fbReelsRegions input[type=checkbox]').forEach(cb => { cb.checked = rregs.has(cb.value); cb.disabled = !isAdm; });
+    $('#fbReelsEnabled').disabled = !isAdm;
+    $('#fbReelNow').disabled = !isEd;
+    $('#fbFfmpegHint').innerHTML = c.ffmpeg_ok
+      ? `<span class="pill good">ffmpeg sẵn sàng${c.reels_music ? ' · có nhạc nền' : ' · không nhạc nền'}</span>`
+      : '<span class="pill bad">Máy chủ API chưa có ffmpeg: dựng lại image Docker</span>';
+
+    tb.innerHTML = fbRows(d.posts || [], 'photo', isEd, 'Chưa có bài đăng nào.');
+    $('#fbReelsBody').innerHTML = fbRows(d.reels || [], 'reel', isEd, 'Chưa có Reels nào.');
   } catch (e) { tb.innerHTML = `<tr><td colspan="6" class="msg bad">${esc(e.message)}</td></tr>`; }
+}
+function fbRows(rows, kind, isEd, empty) {
+  if (!rows.length) return `<tr><td colspan="6">${empty}</td></tr>`;
+  return rows.map(p => {
+    const fbUrl = p.fb_post_id ? `https://www.facebook.com/${encodeURIComponent(p.fb_post_id)}` : '';
+    const st = p.status === 'posted' ? '<span class="pill good">Đã đăng</span>'
+      : p.status === 'failed' ? '<span class="pill bad">Lỗi</span>' : '<span class="pill warn">Đang gửi</span>';
+    return `<tr><td style="white-space:nowrap">${fmtTime(p.posted_at || p.updated_at)}</td>
+      <td class="mono">${esc(p.draw_id)}</td>
+      <td>${esc(p.pname || p.province_code)} · ${esc(dmyIso(p.draw_date))}</td>
+      <td>${st} ${fbUrl ? `<a href="${esc(fbUrl)}" target="_blank" rel="noopener" style="font-size:.82rem;margin-left:6px">Mở ${kind === 'reel' ? 'video' : 'bài'} ↗</a>` : ''}
+        ${p.last_error ? `<div class="msg bad" style="margin:4px 0 0;font-size:.8rem">${esc(p.last_error)}</div>` : ''}</td>
+      <td>${p.attempts || 1}</td>
+      <td style="white-space:nowrap">${isEd ? `<button class="btn ghost small" type="button" data-fb-repost="${esc(p.draw_id)}" data-kind="${kind}">Đăng lại</button>` : ''}</td></tr>`;
+  }).join('');
 }
 $('#fbRecent').addEventListener('change', () => { if ($('#fbRecent').value) $('#fbDrawId').value = $('#fbRecent').value; });
 $('#fbSave').addEventListener('click', async e => {
@@ -956,6 +995,8 @@ $('#fbSave').addEventListener('click', async e => {
       with_image: $('#fbWithImg').checked,
       include_loto: $('#fbLoto').checked,
       footer_note: $('#fbFooter').value.trim(),
+      reels_enabled: $('#fbReelsEnabled').checked,
+      reels_regions: [...$$('#fbReelsRegions input:checked')].map(cb => cb.value),
     };
     if ($('#fbToken').value.trim()) body.page_access_token = $('#fbToken').value.trim();
     await api('PATCH', '/v1/admin/facebook', body);
@@ -990,26 +1031,39 @@ $('#fbPreviewBtn').addEventListener('click', async e => {
   } catch (er) { msg($('#fbPostMsg'), er.status ? er.message : lvErr(er), false); fail(er); }
   finally { done(); }
 });
-async function doFbPost(drawId, btn) {
-  const done = lvBusy(btn, 'Đang đăng…'); if (!done) return;
+async function doFbPost(drawId, btn, kind = 'photo') {
+  const reel = kind === 'reel';
+  const done = lvBusy(btn, reel ? 'Đang dựng video…' : 'Đang đăng…'); if (!done) return;
   try {
-    const r = await api('POST', `/v1/admin/facebook/post/${encodeURIComponent(drawId)}`);
-    msg($('#fbPostMsg'), `Đã đăng thành công ${drawId} lên Facebook Page (${r.fb_post_id || 'OK'}).`, true);
-    lvToast(`Đã đăng ${drawId} lên Facebook Page.`, 'ok');
+    const r = await api('POST', `/v1/admin/facebook/${reel ? 'reel' : 'post'}/${encodeURIComponent(drawId)}`);
+    const what = reel ? 'Reels' : 'bài';
+    msg($('#fbPostMsg'), `Đã đăng ${what} ${drawId} lên Facebook Page (${r.fb_post_id || 'OK'}).`, true);
+    lvToast(`Đã đăng ${what} ${drawId} lên Facebook Page.`, 'ok');
     loadFacebook();
   } catch (er) { msg($('#fbPostMsg'), er.status ? er.message : lvErr(er), false); fail(er); }
   finally { done(); }
 }
+$('#fbReelPreviewBtn').addEventListener('click', () => {
+  const id = $('#fbDrawId').value.trim(); if (!id) return msg($('#fbPostMsg'), 'Hãy chọn hoặc nhập mã kỳ quay.', false);
+  $('#fbReelPreviewImg').src = `/v1/admin/facebook/reel-preview/${encodeURIComponent(id)}.png?t=${Date.now()}`;
+  $('#fbReelPreviewBox').hidden = false;
+});
+$('#fbReelNow').addEventListener('click', e => {
+  const id = $('#fbDrawId').value.trim(); if (!id) return msg($('#fbPostMsg'), 'Hãy chọn hoặc nhập mã kỳ quay.', false);
+  if (!confirm(`Dựng video và đăng Reels kỳ ${id} lên Facebook Page ngay bây giờ?`)) return;
+  doFbPost(id, e.currentTarget, 'reel');
+});
 $('#fbPostNow').addEventListener('click', e => {
   const id = $('#fbDrawId').value.trim(); if (!id) return msg($('#fbPostMsg'), 'Hãy chọn hoặc nhập mã kỳ quay.', false);
   if (!confirm(`Đăng kết quả kỳ ${id} lên Facebook Page ngay bây giờ?`)) return;
   doFbPost(id, e.currentTarget);
 });
-$('#fbPostsBody').addEventListener('click', e => {
+['#fbPostsBody', '#fbReelsBody'].forEach(sel => $(sel).addEventListener('click', e => {
   const b = e.target.closest('[data-fb-repost]'); if (!b) return;
-  if (!confirm(`Đăng lại kỳ ${b.dataset.fbRepost} lên Facebook Page?`)) return;
-  doFbPost(b.dataset.fbRepost, b);
-});
+  const reel = b.dataset.kind === 'reel';
+  if (!confirm(`Đăng lại ${reel ? 'Reels' : 'bài'} kỳ ${b.dataset.fbRepost} lên Facebook Page?`)) return;
+  doFbPost(b.dataset.fbRepost, b, reel ? 'reel' : 'photo');
+}));
 
 // ---------- Khởi động ----------
 (async () => {

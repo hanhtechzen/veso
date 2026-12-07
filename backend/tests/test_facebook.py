@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 from datetime import date, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
@@ -140,6 +141,7 @@ class FakeState:
             },
         }
         self.posts: dict[str, dict] = {}
+        self.reels: dict[str, dict] = {}
         self.audits: list[tuple] = []
 
 
@@ -176,41 +178,43 @@ class FakeConn:
                 return FakeCur([])
             out = [{"prize_code": k, "number": n} for k, nums in d["prizes"].items() for n in nums]
             return FakeCur(out)
-        if "select status, fb_post_id, attempts from facebook_posts" in s:
-            row = self.st.posts.get(p[0])
+        m = re.search(r"facebook_(posts|reels)", s)
+        store = (self.st.posts if m.group(1) == "posts" else self.st.reels) if m else None
+        if m and s.startswith("select status, fb_post_id, attempts from"):
+            row = store.get(p[0])
             return FakeCur([dict(row)] if row else [])
-        if s.startswith("insert into facebook_posts"):
+        if m and s.startswith("insert into facebook_"):
             did, reg, prov, ddate, ver, force = p
-            prev = self.st.posts.get(did)
+            prev = store.get(did)
             # Mô phỏng ON CONFLICT ... DO UPDATE ... WHERE force OR status = 'failed' RETURNING
             if prev and not force and prev["status"] != "failed":
                 return FakeCur([])
-            self.st.posts[did] = {
+            store[did] = {
                 "draw_id": did, "region_code": reg, "province_code": prov, "draw_date": ddate,
                 "version": ver, "status": "pending", "fb_post_id": prev.get("fb_post_id") if prev else None,
                 "attempts": (prev["attempts"] + 1) if prev else 1, "last_error": None,
                 "posted_at": None, "updated_at": None, "pname": self.st.draws[did]["pname"],
             }
-            return FakeCur([{"attempts": self.st.posts[did]["attempts"]}])
-        if s.startswith("update facebook_posts set status = 'posted'"):
+            return FakeCur([{"attempts": store[did]["attempts"]}])
+        if m and s.startswith("update facebook_") and "set status = 'posted'" in s:
             fb_id, cap, did = p
-            self.st.posts[did].update({"status": "posted", "fb_post_id": fb_id, "caption": cap, "last_error": None})
+            store[did].update({"status": "posted", "fb_post_id": fb_id, "caption": cap, "last_error": None})
             return FakeCur([])
-        if s.startswith("update facebook_posts set status = 'failed'"):
+        if m and s.startswith("update facebook_") and "set status = 'failed'" in s:
             err, did = p
-            self.st.posts[did].update({"status": "failed", "last_error": err})
+            store[did].update({"status": "failed", "last_error": err})
             return FakeCur([])
-        if "select d.id from lottery_draws d" in s and "left join facebook_posts fp" in s:
+        if m and "select d.id from lottery_draws d" in s:
             since, regions, skip_games, max_att = p
             rows = []
             for did, d in self.st.draws.items():
-                fp = self.st.posts.get(did)
+                fp = store.get(did)
                 if d["draw_date"] >= since and d["region_code"] in regions and d["game"] not in skip_games:
                     if fp is None or (fp["status"] == "failed" and fp["attempts"] < max_att):
                         rows.append({"id": did})
             return FakeCur(rows)
-        if "from facebook_posts fp" in s:
-            return FakeCur(list(self.st.posts.values()))
+        if m and " fp left join provinces" in s:
+            return FakeCur(list(store.values()))
         if "from lottery_draws d join provinces p" in s and "limit 20" in s:
             return FakeCur([{"id": d["id"], "region_code": d["region_code"], "draw_date": d["draw_date"], "pname": d["pname"]}
                             for d in self.st.draws.values()])
@@ -388,3 +392,157 @@ def test_worker_registers_facebook_hook_and_sweep():
     src = inspect.getsource(Worker.run)
     assert "facebook-sweep" in src
     assert "fb.on_events" in src
+    # Đăng mạng xã hội và IndexNow chạy nền, không chặn việc chuyển sự kiện trực tiếp
+    assert "asyncio.create_task(promote(rows))" in src and "indexnow.on_events" in src
+
+
+# ===================== Reels =====================
+def _mn_draw(day: date) -> dict:
+    return {"id": f"mn-tp-hcm-{day.isoformat()}", "region_code": "mn", "pname": "TP. Hồ Chí Minh",
+            "province_code": "tp-hcm", "draw_date": day, "game": "xs"}
+
+
+def test_reel_frame_is_vertical_1080x1920_and_caption_is_clean():
+    from xs247.facebook.reels import format_reel_caption, render_reel_frame
+    day = date(2026, 10, 26)
+    prizes = _fixture_prizes("mn-tp-hcm-2026-10-26.json")
+    png = render_reel_frame("mn", _mn_draw(day), prizes, site_name="XS247", site_url="https://xs247.mobi")
+    img = Image.open(BytesIO(png))
+    assert (img.width, img.height) == (1080, 1920)
+
+    cap = format_reel_caption("https://xs247.mobi", "mn", _mn_draw(day), prizes, footer_note="Đại lý Minh Phát")
+    assert "TP. HỒ CHÍ MINH" in cap and "26/10/2026" in cap and "ĐẶC BIỆT 472899" in cap
+    assert "https://xs247.mobi/xsmn-26-10-2026" in cap and "Đại lý Minh Phát" in cap and "#reels" in cap
+    assert is_clean(cap) is True
+    assert "đề" not in cap.lower().replace("đặc", "")
+
+    vl = {"id": "vl-power655-2026-10-29", "region_code": "vl", "pname": "Power 6/55", "province_code": "power655",
+          "draw_date": date(2026, 10, 29), "draw_seq": 1417, "game": "power655"}
+    vcap = format_reel_caption("https://xs247.mobi", "vl", vl, _fixture_prizes("vl-power655-2026-10-29.json"))
+    assert "POWER 6/55" in vcap and "09 29 33 38 45 46" in vcap
+
+
+def test_ffmpeg_args_vertical_with_and_without_music(tmp_path):
+    from xs247.facebook.reels import ffmpeg_args
+    silent = ffmpeg_args(tmp_path / "f.png", tmp_path / "o.mp4", seconds=12, music=None)
+    joined = " ".join(silent)
+    assert "anullsrc" in joined and "s=1080x1920" in joined and "-t 12" in joined
+    assert "libx264" in joined and "+faststart" in joined
+    music = ffmpeg_args(tmp_path / "f.png", tmp_path / "o.mp4", seconds=12, music=tmp_path / "m.mp3")
+    assert "-stream_loop" in music and str(tmp_path / "m.mp3") in music and "anullsrc" not in " ".join(music)
+
+
+def test_resolve_music_from_media_dir(tmp_path, monkeypatch):
+    from xs247.facebook import reels
+    (tmp_path / "nhac.mp3").write_bytes(b"ID3")
+    monkeypatch.setattr(reels, "MEDIA_DIR", tmp_path)
+    assert reels.resolve_music("nhac.mp3") == tmp_path / "nhac.mp3"
+    assert reels.resolve_music("khong-co.mp3") is None
+    assert reels.resolve_music("") is None
+
+
+async def test_build_reel_mp4_with_real_ffmpeg():
+    imageio_ffmpeg = pytest.importorskip("imageio_ffmpeg")
+    from xs247.facebook.reels import build_reel_mp4, render_reel_frame
+    day = date(2026, 10, 26)
+    frame = render_reel_frame("mn", _mn_draw(day), _fixture_prizes("mn-tp-hcm-2026-10-26.json"))
+    mp4 = await build_reel_mp4(frame, seconds=5, ffmpeg=imageio_ffmpeg.get_ffmpeg_exe())
+    assert mp4[4:8] == b"ftyp" and len(mp4) > 10_000
+
+
+async def test_build_reel_mp4_without_ffmpeg_raises():
+    from xs247.facebook.reels import ReelBuildError, build_reel_mp4
+    with pytest.raises(ReelBuildError, match="ffmpeg"):
+        await build_reel_mp4(b"png", ffmpeg="khong-co-ffmpeg-xyz")
+
+
+async def test_post_reel_uploads_in_three_steps_once(monkeypatch):
+    from xs247.facebook import service
+    today = datetime.now(VN_TZ).date()
+    st = FakeState(today)
+    st.config.update({"enabled": False, "reels_enabled": True, "reels_regions": ["mn"]})
+    pool = FakePool(st)
+    calls: list[httpx.Request] = []
+
+    async def fake_build(frame, **kw):
+        assert frame.startswith(b"\x89PNG")
+        return b"\x00\x00\x00\x18ftypmp42FAKEVIDEO"
+    monkeypatch.setattr(service, "build_reel_mp4", fake_build)
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(req)
+        assert "EAABsecretTokenValue9876" not in str(req.url)
+        if req.url.host == "graph.facebook.com":
+            assert req.url.path == "/v21.0/1234567890/video_reels"
+            assert req.headers["Authorization"] == "Bearer EAABsecretTokenValue9876"
+            form = dict(x.split("=", 1) for x in req.content.decode().split("&"))
+            if form["upload_phase"] == "start":
+                return httpx.Response(200, json={"video_id": "v77", "upload_url": "https://rupload.facebook.com/video-upload/v21.0/v77"})
+            assert form["upload_phase"] == "finish" and form["video_id"] == "v77" and form["video_state"] == "PUBLISHED"
+            assert "description" in form
+            return httpx.Response(200, json={"success": True})
+        assert req.url.host == "rupload.facebook.com"
+        assert req.headers["Authorization"] == "OAuth EAABsecretTokenValue9876"
+        assert req.headers["offset"] == "0" and req.headers["file_size"] == str(len(req.content))
+        assert b"FAKEVIDEO" in req.content
+        return httpx.Response(200, json={"success": True})
+
+    settings = Settings(_env_file=None, site_url="https://xs247.mobi")
+    draw_id = f"mn-tp-hcm-{today.isoformat()}"
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        # Bài ảnh đang tắt, Reels bật: sự kiện công bố chỉ đăng Reels
+        n = await on_events(pool, http, settings, [{"topic": "draw.published", "payload": {"draw_id": draw_id, "version": 1}}])
+        assert n == 1 and len(calls) == 3
+        assert st.reels[draw_id]["status"] == "posted" and st.reels[draw_id]["fb_post_id"] == "v77"
+        assert draw_id not in st.posts
+        # Lượt quét bù sau đó không đăng lại
+        assert await sweep(pool, http, settings, today=today) == 0
+        assert len(calls) == 3
+
+
+async def test_post_reel_failure_is_recorded_and_scrubbed(monkeypatch):
+    from xs247.facebook import service
+    today = date(2026, 11, 30)
+    st = FakeState(today)
+    st.config.update({"enabled": False, "reels_enabled": True, "reels_regions": ["mn"]})
+    pool = FakePool(st)
+
+    async def fake_build(frame, **kw):
+        return b"mp4"
+    monkeypatch.setattr(service, "build_reel_mp4", fake_build)
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"code": 100, "message": "token EAABsecretTokenValue9876 lacks permission"}})
+
+    settings = Settings(_env_file=None, site_url="https://xs247.mobi")
+    draw_id = f"mn-tp-hcm-{today.isoformat()}"
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        res = await service.post_reel(pool, http, settings, draw_id, today=today)
+    assert res["status"] == "failed" and "EAABsecretTokenValue9876" not in res["error"]
+    assert st.reels[draw_id]["status"] == "failed"
+
+
+async def test_admin_reels_config_and_frame_preview(monkeypatch):
+    today = date(2026, 11, 30)
+    st = FakeState(today)
+    st.config.update({"reels_enabled": False, "reels_regions": ["mb"]})
+    tok = "a" * 32
+    s = Settings(_env_file=None, admin_tokens=f"{tok}:admin:tester", site_url="https://xs247.mobi")
+    monkeypatch.setattr(admin, "get_settings", lambda: s)
+    app = FastAPI()
+    install(app)
+    app.include_router(admin.router)
+    app.state.pool = FakePool(st)
+    app.state.settings = s
+    headers = {"Authorization": f"Bearer {tok}"}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+        p = await c.patch("/v1/admin/facebook", headers=headers, json={"reels_enabled": True, "reels_regions": ["mb", "mn"]})
+        assert p.status_code == 200
+        assert st.config["reels_enabled"] is True and st.config["reels_regions"] == ["mb", "mn"]
+        g = (await c.get("/v1/admin/facebook", headers=headers)).json()
+        assert g["config"]["reels_enabled"] is True and g["config"]["reels_regions"] == ["mb", "mn"]
+        assert "ffmpeg_ok" in g["config"] and g["reels"] == []
+        bad = await c.patch("/v1/admin/facebook", headers=headers, json={"reels_regions": ["keno"]})
+        assert bad.status_code == 400
+        img = await c.get(f"/v1/admin/facebook/reel-preview/mn-tp-hcm-{today.isoformat()}.png", headers=headers)
+        assert img.status_code == 200 and Image.open(BytesIO(img.content)).size == (1080, 1920)

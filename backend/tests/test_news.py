@@ -627,7 +627,11 @@ async def test_news_detail_external_item_is_never_resolvable():
 
 
 async def test_sitemap_includes_news_index():
-    r = await _get(_site_app([]), "/sitemap.xml")
+    # /sitemap.xml là sitemap index; trang /tin-tuc nằm trong tệp sitemap-tin-tuc.xml
+    app = _site_app([])
+    idx = await _get(app, "/sitemap.xml")
+    assert idx.status_code == 200 and "/sitemap-tin-tuc.xml</loc>" in idx.text
+    r = await _get(app, "/sitemap-tin-tuc.xml")
     assert r.status_code == 200
     assert re.search(r"/tin-tuc</loc>", r.text)
 
