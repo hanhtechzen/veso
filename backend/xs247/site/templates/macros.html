@@ -4,13 +4,13 @@
 
 {% macro result_table(region, draws, display, short, link_provinces=true) -%}
 {#- Mọi bảng cùng một kiểu; số xếp lưới ngang khi cột đủ rộng:
-    miền Bắc luôn lưới; miền Nam/Trung 1 đài: G6 3 cột, G4 4 cột, G3 2 cột; 2 đài: G4, G3 2 cột; 3–4 đài: xếp dọc -#}
+    miền Bắc luôn lưới; miền Nam/Trung 1 đài: G6 3 cột, G4 4 cột, G3 2 cột;
+    2–4 đài: G6 3 cột, G4/G3 2 cột, nhưng CSS chỉ bật lưới khi bảng đủ rộng (container query), hẹp thì xếp dọc -#}
 {%- set nd = draws|length -%}
 {%- if region == 'mb' -%}{%- set cols = {'g2': 2, 'g3': 3, 'g4': 4, 'g5': 3, 'g6': 3, 'g7': 4} -%}
 {%- elif nd == 1 -%}{%- set cols = {'g6': 3, 'g4': 4, 'g3': 2} -%}
-{%- elif nd == 2 -%}{%- set cols = {'g4': 2, 'g3': 2} -%}
-{%- else -%}{%- set cols = {} -%}{%- endif -%}
-<div class="tablewrap"><table class="kq kq-grid{% if region == 'mb' %} kq-mb{% endif %}{% if nd >= 3 %} kq-many{% endif %}">
+{%- else -%}{%- set cols = {'g6': 3, 'g4': 2, 'g3': 2} -%}{%- endif -%}
+<div class="tablewrap kqw"><table class="kq kq-grid{% if region == 'mb' %} kq-mb{% else %} kq-n{{ nd if nd < 4 else 4 }}{% endif %}{% if nd >= 3 %} kq-many{% endif %}">
   <caption class="sr">Bảng kết quả {{ region_name }}</caption>
   <thead><tr><th scope="col">Giải</th>{% for d in draws %}<th scope="col">{% if link_provinces and region != 'mb' %}<a href="/xs-{{ d.province_code }}">{{ d.pname }}</a>{% else %}{{ d.pname }}{% endif %}</th>{% endfor %}</tr></thead>
   <tbody>
