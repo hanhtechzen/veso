@@ -3,12 +3,19 @@
 {%- endmacro %}
 
 {% macro result_table(region, draws, display, short, link_provinces=true) -%}
-<div class="tablewrap"><table class="kq">
+{#- Mọi bảng cùng một kiểu; số xếp lưới ngang khi cột đủ rộng:
+    miền Bắc luôn lưới; miền Nam/Trung 1 đài: G6 3 cột, G4 4 cột, G3 2 cột;
+    2–4 đài: G6 3 cột, G4/G3 2 cột, nhưng CSS chỉ bật lưới khi bảng đủ rộng (container query), hẹp thì xếp dọc -#}
+{%- set nd = draws|length -%}
+{%- if region == 'mb' -%}{%- set cols = {'g2': 2, 'g3': 3, 'g4': 4, 'g5': 3, 'g6': 3, 'g7': 4} -%}
+{%- elif nd == 1 -%}{%- set cols = {'g6': 3, 'g4': 4, 'g3': 2} -%}
+{%- else -%}{%- set cols = {'g6': 3, 'g4': 2, 'g3': 2} -%}{%- endif -%}
+<div class="tablewrap kqw"><table class="kq kq-grid{% if region == 'mb' %} kq-mb{% else %} kq-n{{ nd if nd < 4 else 4 }}{% endif %}{% if nd >= 3 %} kq-many{% endif %}">
   <caption class="sr">Bảng kết quả {{ region_name }}</caption>
   <thead><tr><th scope="col">Giải</th>{% for d in draws %}<th scope="col">{% if link_provinces and region != 'mb' %}<a href="/xs-{{ d.province_code }}">{{ d.pname }}</a>{% else %}{{ d.pname }}{% endif %}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for k in display %}
-    <tr class="g-{{ k }}"><th scope="row">{{ short[k] }}</th>{% for d in draws %}<td>{% for n in d.prizes.get(k, []) %}{{ num(n, region) }}{% endfor %}</td>{% endfor %}</tr>
+    <tr class="g-{{ k }}"><th scope="row">{{ short[k] }}</th>{% for d in draws %}<td>{% if k in cols %}<div class="ng c{{ cols[k] }}">{% endif %}{% for n in d.prizes.get(k, []) %}{{ num(n, region) }}{% endfor %}{% if k in cols %}</div>{% endif %}</td>{% endfor %}</tr>
   {% endfor %}
   </tbody>
 </table></div>

@@ -413,3 +413,38 @@ div.lt .lt-n{width:32px!important;height:32px!important}
 
 /* Tin tức: tên đài không bẻ dòng */
 .news-tbl td:first-child,.news-tbl th:first-child{white-space:nowrap}
+
+/* Bảng kết quả: số kiểu Arial đậm, nét rõ, không giãn chữ (giống bảng giấy truyền thống) */
+table.kq .n{font-family:Arial,"Helvetica Neue",Helvetica,"Liberation Sans",Roboto,sans-serif;font-weight:700;letter-spacing:0;color:#111}
+table.kq tr.g-db .n{letter-spacing:.02em;color:#D7263D}
+table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#E0182D}
+@media (prefers-color-scheme:dark){table.kq .n{color:var(--ink)}table.kq tr.g-db .n,table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#FF6B6B}}
+@media print{table.kq .n,table.kq tr.g-db .n,table.kq tr.g-g7 .n,table.kq tr.g-g8 .n{color:#000}}
+/* Mọi bảng kết quả cùng kiểu (chữ to, hàng xen màu); số xếp lưới khi cột đủ rộng, xem macros.html */
+table.kq-grid .ng{display:grid;gap:0 10px;align-items:center}
+table.kq-grid .ng.c2{grid-template-columns:repeat(2,1fr)}
+table.kq-grid .ng.c3{grid-template-columns:repeat(3,1fr)}
+table.kq-grid .ng.c4{grid-template-columns:repeat(4,1fr)}
+table.kq-grid tbody td{padding:6px 4px}
+table.kq-grid tbody tr:nth-child(even) td{background:var(--surface-2)}
+/* Cỡ chữ đồng nhất cho mọi bảng (miền Bắc, miền Nam/Trung 1–4 đài): số thường, giải ĐB, giải đỏ (G7 miền Bắc, G8 Nam/Trung) */
+table.kq-grid .n{font-size:1.35rem;line-height:1.6}
+table.kq-grid tr.g-db .n{font-size:1.9rem}
+table.kq-mb tr.g-g7 .n,table.kq-grid:not(.kq-mb) tr.g-g8 .n{font-size:1.6rem}
+@media (max-width:420px){
+  table.kq-grid .n{font-size:1.1rem}
+  table.kq-grid tr.g-db .n{font-size:1.5rem}
+  table.kq-mb tr.g-g7 .n,table.kq-grid:not(.kq-mb) tr.g-g8 .n{font-size:1.3rem}
+  table.kq-n4 tbody td{padding:6px 2px}
+  table.kq-n4 tr.g-db .n{font-size:1.1rem} /* 4 đài trên điện thoại: cột chỉ ~70px, số ĐB 6 chữ phải nhỏ lại */
+}
+/* Bảng 2–4 đài: xếp lưới khi bảng đủ rộng (đo theo khung bảng, không theo màn hình), hẹp thì xếp dọc */
+.kqw{container-type:inline-size}
+table.kq-n2 tr.g-g6 .ng,table.kq-n3 .ng,table.kq-n4 .ng{display:block}
+@container (min-width:460px){table.kq-n2 tr.g-g6 .ng{display:grid}}
+@container (min-width:440px){table.kq-n3 tr:not(.g-g6) .ng{display:grid}}
+@container (min-width:620px){table.kq-n3 tr.g-g6 .ng{display:grid}}
+@container (min-width:560px){table.kq-n4 tr:not(.g-g6) .ng{display:grid}}
+@container (min-width:800px){table.kq-n4 tr.g-g6 .ng{display:grid}}
+/* Kẻ dọc giữa các đài để số của đài cạnh nhau không lẫn */
+table.kq tbody td+td,table.kq thead th+th{border-left:1px solid var(--line)}
