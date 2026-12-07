@@ -420,14 +420,22 @@ table.kq tr.g-db .n{letter-spacing:.02em;color:#D7263D}
 table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#E0182D}
 @media (prefers-color-scheme:dark){table.kq .n{color:var(--ink)}table.kq tr.g-db .n,table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#FF6B6B}}
 @media print{table.kq .n,table.kq tr.g-db .n,table.kq tr.g-g7 .n,table.kq tr.g-g8 .n{color:#000}}
-/* Miền Bắc: số trong mỗi giải xếp lưới ngang (G2 2 cột, G3/G5/G6 3 cột, G4/G7 4 cột), G7 màu đỏ */
-table.kq-mb .ng{display:grid;gap:0 6px;align-items:center}
-table.kq-mb .ng.c2{grid-template-columns:repeat(2,1fr)}
-table.kq-mb .ng.c3{grid-template-columns:repeat(3,1fr)}
-table.kq-mb .ng.c4{grid-template-columns:repeat(4,1fr)}
-table.kq-mb tbody td{padding:6px 4px}
-table.kq-mb tbody tr:nth-child(even) td{background:var(--surface-2)}
-table.kq-mb .n{font-size:1.5rem;line-height:1.6}
-table.kq-mb tr.g-db .n{font-size:2.1rem}
+/* Mọi bảng kết quả cùng kiểu (chữ to, hàng xen màu); số xếp lưới khi cột đủ rộng, xem macros.html */
+table.kq-grid .ng{display:grid;gap:0 6px;align-items:center}
+table.kq-grid .ng.c2{grid-template-columns:repeat(2,1fr)}
+table.kq-grid .ng.c3{grid-template-columns:repeat(3,1fr)}
+table.kq-grid .ng.c4{grid-template-columns:repeat(4,1fr)}
+table.kq-grid tbody td{padding:6px 4px}
+table.kq-grid tbody tr:nth-child(even) td{background:var(--surface-2)}
+table.kq-grid .n{font-size:1.5rem;line-height:1.6}
+table.kq-grid tr.g-db .n{font-size:2.1rem}
 table.kq-mb tr.g-g7 .n{font-size:1.75rem}
-@media (max-width:420px){table.kq-mb .n{font-size:1.22rem}table.kq-mb tr.g-g7 .n{font-size:1.45rem}table.kq-mb tr.g-db .n{font-size:1.8rem}}
+@media (max-width:420px){table.kq-grid .n{font-size:1.22rem}table.kq-mb tr.g-g7 .n{font-size:1.45rem}table.kq-grid tr.g-db .n{font-size:1.8rem}}
+table.kq-grid:not(.kq-mb) tr.g-g8 .n{font-size:1.75rem}
+@media (max-width:420px){table.kq-grid:not(.kq-mb) tr.g-g8 .n{font-size:1.45rem}}
+/* Bảng 3–4 đài: cột hẹp nên chữ nhỏ hơn một chút để số 6 chữ không tràn */
+table.kq-many tbody td{padding:6px 2px}
+table.kq-many .n{font-size:1.25rem}
+table.kq-many tr.g-db .n{font-size:1.5rem}
+table.kq-many:not(.kq-mb) tr.g-g8 .n{font-size:1.45rem}
+@media (max-width:420px){table.kq-many .n{font-size:1.02rem}table.kq-many tr.g-db .n{font-size:1.15rem}table.kq-many:not(.kq-mb) tr.g-g8 .n{font-size:1.2rem}}
