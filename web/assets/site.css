@@ -421,7 +421,7 @@ table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#E0182D}
 @media (prefers-color-scheme:dark){table.kq .n{color:var(--ink)}table.kq tr.g-db .n,table.kq-mb tr.g-g7 .n,table.kq:not(.kq-mb) tr.g-g8 .n{color:#FF6B6B}}
 @media print{table.kq .n,table.kq tr.g-db .n,table.kq tr.g-g7 .n,table.kq tr.g-g8 .n{color:#000}}
 /* Mọi bảng kết quả cùng kiểu (chữ to, hàng xen màu); số xếp lưới khi cột đủ rộng, xem macros.html */
-table.kq-grid .ng{display:grid;gap:0 6px;align-items:center}
+table.kq-grid .ng{display:grid;gap:0 10px;align-items:center}
 table.kq-grid .ng.c2{grid-template-columns:repeat(2,1fr)}
 table.kq-grid .ng.c3{grid-template-columns:repeat(3,1fr)}
 table.kq-grid .ng.c4{grid-template-columns:repeat(4,1fr)}
@@ -439,3 +439,13 @@ table.kq-many .n{font-size:1.25rem}
 table.kq-many tr.g-db .n{font-size:1.5rem}
 table.kq-many:not(.kq-mb) tr.g-g8 .n{font-size:1.45rem}
 @media (max-width:420px){table.kq-many .n{font-size:1.02rem}table.kq-many tr.g-db .n{font-size:1.15rem}table.kq-many:not(.kq-mb) tr.g-g8 .n{font-size:1.2rem}}
+/* Bảng 2–4 đài: xếp lưới khi bảng đủ rộng (đo theo khung bảng, không theo màn hình), hẹp thì xếp dọc */
+.kqw{container-type:inline-size}
+table.kq-n2 tr.g-g6 .ng,table.kq-n3 .ng,table.kq-n4 .ng{display:block}
+@container (min-width:460px){table.kq-n2 tr.g-g6 .ng{display:grid}}
+@container (min-width:440px){table.kq-n3 tr:not(.g-g6) .ng{display:grid}}
+@container (min-width:620px){table.kq-n3 tr.g-g6 .ng{display:grid}}
+@container (min-width:560px){table.kq-n4 tr:not(.g-g6) .ng{display:grid}}
+@container (min-width:800px){table.kq-n4 tr.g-g6 .ng{display:grid}}
+/* Kẻ dọc giữa các đài để số của đài cạnh nhau không lẫn */
+table.kq tbody td+td,table.kq thead th+th{border-left:1px solid var(--line)}

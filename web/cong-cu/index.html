@@ -530,7 +530,7 @@ ul.wins{list-style:none;padding:0;margin:0}ul.wins li{display:flex;justify-conte
 .hub-note{background:var(--gold-soft);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:.92rem;margin:0 0 12px}
 .hub-note button{background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700;padding:0}
 /* bảng kết quả: mỗi cột một đài, mỗi hàng một giải */
-.kq-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 10px 30px -22px rgba(26,20,70,.5)}
+.kq-wrap{container-type:inline-size;overflow-x:auto;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 10px 30px -22px rgba(26,20,70,.5)}
 table.kq{width:100%;border-collapse:collapse;min-width:min(100%,420px)}
 table.kq th,table.kq td{border-bottom:1px solid var(--line);text-align:center;padding:8px 6px;vertical-align:middle}
 table.kq thead th{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:.95rem;font-weight:700;padding:10px 6px}
@@ -551,9 +551,16 @@ tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.45rem}
 tr.g-db .kn,tr.g-db .kn .pre{color:var(--red)}
 tr.mb .kn{font-size:1.4rem}
 tr.g-db.mb .kn{font-size:2rem}
-.ng{display:grid;gap:0 6px;align-items:center}.ng.c2{grid-template-columns:repeat(2,1fr)}.ng.c3{grid-template-columns:repeat(3,1fr)}.ng.c4{grid-template-columns:repeat(4,1fr)}
+table.kq tbody td+td,table.kq thead th+th{border-left:1px solid var(--line)}
+.ng{display:grid;gap:0 10px;align-items:center}.ng.c2{grid-template-columns:repeat(2,1fr)}.ng.c3{grid-template-columns:repeat(3,1fr)}.ng.c4{grid-template-columns:repeat(4,1fr)}
 tr.many .kn{font-size:1.2rem}tr.g-db.many .kn{font-size:1.45rem}tr.g-8.many .kn{font-size:1.4rem}
 @media (max-width:420px){tr.mb .kn{font-size:1.15rem}tr.g-7.mb:not(.one) .kn,tr.g-8.mb .kn{font-size:1.35rem}tr.g-db.mb .kn{font-size:1.7rem}}
+table.kq-n2 tr.g-6 .ng,table.kq-n3 .ng,table.kq-n4 .ng{display:block}
+@container (min-width:460px){table.kq-n2 tr.g-6 .ng{display:grid}}
+@container (min-width:440px){table.kq-n3 tr:not(.g-6) .ng{display:grid}}
+@container (min-width:620px){table.kq-n3 tr.g-6 .ng{display:grid}}
+@container (min-width:560px){table.kq-n4 tr:not(.g-6) .ng{display:grid}}
+@container (min-width:800px){table.kq-n4 tr.g-6 .ng{display:grid}}
 @media (max-width:420px){tr.many .kn{font-size:1rem}tr.g-db.many .kn{font-size:1.12rem}tr.g-8.many .kn{font-size:1.18rem}}
 .kn.hit{background:var(--gold);color:#141B2D!important;border-radius:8px;box-shadow:0 0 0 2px var(--gold),0 0 14px color-mix(in srgb,var(--gold) 70%,transparent)}
 .kn.hit .pre,.kn.hit .lst{color:#141B2D!important}
@@ -2570,8 +2577,8 @@ function hubLatest(r, before) {
 }
 // Miền Bắc: số mỗi giải xếp lưới ngang như bảng kết quả truyền thống
 const MB_COLS = {g2: 2, g3: 3, g4: 4, g5: 3, g6: 3, g7: 4};
-// Miền Nam/Trung: 1 đài xếp lưới đầy đủ, 2 đài chỉ G4/G3 2 cột, 3–4 đài xếp dọc (cột hẹp)
-const ONE_COLS = {g6: 3, g4: 4, g3: 2}, TWO_COLS = {g4: 2, g3: 2};
+// Miền Nam/Trung: 1 đài xếp lưới đầy đủ; 2–4 đài G6 3 cột, G4/G3 2 cột nhưng CSS chỉ bật lưới khi bảng đủ rộng
+const ONE_COLS = {g6: 3, g4: 4, g3: 2}, MANY_COLS = {g6: 3, g4: 2, g3: 2};
 function fmtNum(n, mode, hit) {
   const k = mode === '2' ? 2 : mode === '3' ? 3 : 2;
   const cut = Math.max(0, n.length - k);
@@ -2619,11 +2626,11 @@ function hubRender() {
     $('#hubLoto').innerHTML = ''; hubSched(); hubCheck(); return;
   }
   const R = REG[r], mb = r === 'mb';
-  let html = '<div class="kq-wrap"><table class="kq"><thead><tr><th>Giải</th>' + draws.map(d =>
+  let html = '<div class="kq-wrap"><table class="kq' + (mb ? '' : ' kq-n' + Math.min(draws.length, 4)) + '"><thead><tr><th>Giải</th>' + draws.map(d =>
     '<th scope="col"><a href="#' + r + '-ket-qua">' + esc(provName(r, d.prov)) + '</a>' + (mb ? '<small>' + dmy(d.t) + '</small>' : '') + '</th>').join('') + '</tr></thead><tbody>';
   for (const k of R.display) {
     html += '<tr class="g-' + k.replace('g', '') + ' mb' + (mb ? '' : ' one') + (draws.length >= 3 ? ' many' : '') + '"><th scope="row">' + (k === 'db' ? 'ĐB' : 'G' + k.slice(1)) + '</th>' +
-      draws.map(d => { const c = mb ? MB_COLS[k] : draws.length === 1 ? ONE_COLS[k] : draws.length === 2 ? TWO_COLS[k] : 0, inner = d.pr[k].map(n => fmtNum(n, HUB.mode, hubMatch(n))).join('');
+      draws.map(d => { const c = mb ? MB_COLS[k] : draws.length === 1 ? ONE_COLS[k] : MANY_COLS[k], inner = d.pr[k].map(n => fmtNum(n, HUB.mode, hubMatch(n))).join('');
         return '<td>' + (c ? '<div class="ng c' + c + '">' + inner + '</div>' : inner) + '</td>'; }).join('') + '</tr>';
   }
   html += '</tbody></table></div>';
