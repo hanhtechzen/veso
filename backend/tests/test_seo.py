@@ -131,12 +131,13 @@ async def test_pages_sitemap_has_fixed_pages_stats_and_province_lastmod():
     r = await _get(_app(), "/sitemap-trang.xml")
     locs = _locs(r.text)
     for path in ("/", "/xsmb", "/xsmn", "/xs-tp-hcm", "/thong-ke-xs-tp-hcm", "/lich-quay-xo-so", "/luat-choi",
-                 "/lien-he", "/so-sanh", "/cong-cu/", "/live.html", "/thong-ke-phan-tich.html", "/choi-thu.html",
+                 "/lien-he", "/so-sanh", "/live.html", "/thong-ke-phan-tich.html", "/choi-thu.html",
                  "/do-ve-anh.html", "/vietlott", "/vietlott-power-655", "/thong-ke-vietlott-power-655"):
         assert SITE + path in locs, path
     assert f"<loc>{SITE}/xs-tp-hcm</loc><lastmod>2026-10-26</lastmod>" in r.text
-    # Trò chưa có dữ liệu: có trang chính, không có trang thống kê rỗng
-    assert f"{SITE}/vietlott-keno" in locs and f"{SITE}/thong-ke-vietlott-keno" not in locs
+    # Trò chưa có dữ liệu: không đưa trang gần như trống vào sitemap (trang có noindex); /cong-cu/ cũng noindex
+    assert f"{SITE}/vietlott-keno" not in locs and f"{SITE}/thong-ke-vietlott-keno" not in locs
+    assert f"{SITE}/cong-cu/" not in locs
     assert len(locs) == len(set(locs)), "không lặp đường dẫn"
 
 
@@ -178,7 +179,10 @@ def test_static_pages_have_description_canonical_and_open_graph():
 
 def test_static_pages_are_in_fixed_sitemap_pages():
     for path in STATIC.values():
-        assert path in D.FIXED_PAGES
+        if path == "/cong-cu/":  # ứng dụng một trang, noindex: không đưa vào sitemap
+            assert path not in D.FIXED_PAGES
+        else:
+            assert path in D.FIXED_PAGES
 
 
 # ===================== Ảnh chia sẻ từng kỳ =====================

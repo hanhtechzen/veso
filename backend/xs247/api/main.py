@@ -14,6 +14,7 @@ from ..config import get_settings
 from ..db import make_pool
 from . import admin, ai, auth, check, contact, errors, forecasts, play, public, stream, tools, track, user
 from ..site import routes as site_routes
+from ..site.routes import SlashRedirect
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -35,6 +36,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="XS247 API", version=__version__, lifespan=lifespan,
               docs_url="/v1/docs", openapi_url="/v1/openapi.json")
 errors.install(app)
+app.add_middleware(SlashRedirect)   # /xsmb/ -> /xsmb bằng 301
 if get_settings().is_dev:
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 app.include_router(stream.router)   # đặt trước public để /v1/live/stream không bị hiểu là mã kỳ quay

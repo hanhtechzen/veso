@@ -2,7 +2,7 @@
 {% block content %}
 <h1>{{ h1 }}</h1>
 {% include "_stats_scope.html" %}
-{% if not draws %}<section class="card"><h2>Chưa có dữ liệu</h2><p>Máy chủ chưa có kết quả {{ g.name }}. Quản trị cần bật nguồn và tải bù lịch sử (mục 6 trong hướng dẫn chạy).</p></section>
+{% if not draws %}<section class="card"><h2>Chưa có dữ liệu</h2><p>Chưa có kết quả {{ g.name }} để thống kê. Trang sẽ tự cập nhật khi có kỳ quay đầu tiên.</p></section>
 {% else %}
 <p class="lead">Phân tích {{ draws }} kỳ gần nhất. Mỗi số có {{ ('%.1f' % (theory * 100)).replace('.', ',') }}% khả năng nằm trong bộ số trúng của một kỳ, như nhau cho mọi số; trong {{ recent }} kỳ, mỗi số kỳ vọng về khoảng {{ (expected|string).replace('.', ',') }} lần.</p>
 <section class="card"><h2>Tần suất từng số trong {{ recent }} kỳ gần nhất</h2>
