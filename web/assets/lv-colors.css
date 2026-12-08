@@ -2,7 +2,8 @@
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 body{--acc:#FF6B00;--acc2:#FF2D87;--gold:#FFC233;--night:#1A1446;--red:var(--acc)}
 body[data-region="mb"]{--acc:#D7263D;--acc2:#FF9F1C}
-body[data-region="mn"]{--acc:#0FA37F;--acc2:#00B4D8}
+body[data-region="mn"]{--acc:#0A7A5F;--acc2:#00B4D8}
+@media (prefers-color-scheme:dark){body[data-region="mn"]{--acc:#0FA37F}}
 body[data-region="mt"]{--acc:#7B3FE4;--acc2:#E040A0}
 body[data-region="mega"]{--acc:#C2185B;--acc2:#F06292}
 body[data-region="admin"]{--acc:#5E35B1;--acc2:#E040A0}
@@ -25,7 +26,7 @@ h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:6px;bor
   border-color:color-mix(in srgb,var(--acc) 14%,var(--line))!important}
 .btn{background:linear-gradient(135deg,var(--acc),var(--acc2))!important;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--acc) 85%,#000)}
 .btn.ghost{background:transparent!important;box-shadow:none}
-.btn.good{background:linear-gradient(135deg,#0FA37F,#2EAD4B)!important}
+.btn.good{background:linear-gradient(135deg,#0A7A5F,#1F7A4C)!important}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 20%,transparent)}
 .pill.live{background:linear-gradient(135deg,var(--acc),var(--acc2))!important;color:#fff!important}
 

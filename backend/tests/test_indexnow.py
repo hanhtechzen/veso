@@ -34,10 +34,10 @@ def test_urls_for_draw_by_region_and_game():
     site = "https://xs247.mobi"
     mn = indexnow.urls_for_draw(site, {"region_code": "mn", "province_code": "tp-hcm",
                                        "draw_date": date(2026, 10, 26), "game": "xs"})
-    assert mn == [f"{site}/xsmn-26-10-2026", f"{site}/xsmn", f"{site}/xs-tp-hcm", f"{site}/"]
+    assert mn == [f"{site}/xsmn-26-10-2026", f"{site}/xsmn", f"{site}/xsmn-thu-2", f"{site}/xs-tp-hcm", f"{site}/"]
     mb = indexnow.urls_for_draw(site, {"region_code": "mb", "province_code": "mb",
                                        "draw_date": date(2026, 10, 29), "game": "xs"})
-    assert mb == [f"{site}/xsmb-29-10-2026", f"{site}/xsmb", f"{site}/"]
+    assert mb == [f"{site}/xsmb-29-10-2026", f"{site}/xsmb", f"{site}/xsmb-thu-5", f"{site}/"]
     vl = indexnow.urls_for_draw(site, {"region_code": "vl", "province_code": "power655",
                                        "draw_date": date(2026, 10, 29), "game": "power655"})
     assert vl == [f"{site}/vietlott-power-655-29-10-2026", f"{site}/vietlott-power-655", f"{site}/"]
