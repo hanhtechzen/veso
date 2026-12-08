@@ -158,7 +158,7 @@ async def home(request: Request):
     if same_as:
         organization["sameAs"] = same_as
     return _render(request, "home.html", title="Kết quả xổ số hôm nay XSMB, XSMN, XSMT, Vietlott | XS247",
-                   description="Kết quả xổ số miền Bắc, miền Nam, miền Trung, Vietlott Power 6/55, Mega 6/45 hôm nay, đối chiếu nhiều nguồn; thống kê lô gan, sổ kết quả và phân tích số liệu minh bạch.",
+                   description="Kết quả xổ số miền Bắc, miền Nam, miền Trung, Vietlott Power 6/55, Mega 6/45 hôm nay, đối chiếu nhiều nguồn; thống kê lô gan và sổ kết quả.",
                    crumbs=[("/", "Trang chủ")], extra_ld=[org, organization], sections=sections, games=games, news=news,
                    weekday_slugs=[(ws, D.WEEKDAY[wd]) for ws, wd in D.WEEKDAY_SLUGS.items()])
 
@@ -669,7 +669,7 @@ FOOT_COLS = [
     ("Sổ kết quả", [("/so-ket-qua-xsmb-30-ngay", "XSMB 30 ngày"), ("/so-ket-qua-xsmn-30-ngay", "XSMN 30 ngày"),
                     ("/so-ket-qua-xsmt-30-ngay", "XSMT 30 ngày")]),
     ("Thống kê", [("/thong-ke-xsmb", "Lô gan miền Bắc"), ("/thong-ke-xsmn", "Lô gan miền Nam"), ("/thong-ke-xsmt", "Lô gan miền Trung")]),
-    ("Tiện ích", [("/do-ve-anh.html", "Dò vé bằng ảnh"), ("/cong-cu/#kq", "Máy thời gian"), ("/thong-ke-phan-tich.html", "Tổng quan thống kê"),
+    ("Tiện ích", [("/do-ve-anh.html", "Dò vé bằng ảnh"), ("/cong-cu/#may-thoi-gian", "Máy thời gian"), ("/thong-ke-phan-tich.html", "Tổng quan thống kê"),
                   ("/live.html", "Tường thuật trực tiếp"), ("/tin-tuc", "Tin tức"), ("/lien-he", "Liên hệ")]),
 ]
 
@@ -1040,13 +1040,20 @@ async def news_article(request: Request, slug: str):
     s = request.app.state.settings
     body = a.get("body") if isinstance(a.get("body"), dict) else {}
     desc = (a.get("summary") or a["title"])[:300]
-    ld = {"@type": "NewsArticle", "headline": a["title"][:110], "datePublished": _iso(a["published_at"]),
-          "dateModified": _iso(a.get("updated_at") or a["published_at"]), "description": desc,
-          "mainEntityOfPage": s.site_url.rstrip("/") + request.url.path, "inLanguage": "vi-VN",
-          "publisher": {"@type": "Organization", "name": s.site_name}}
+    site = s.site_url.rstrip("/")
+    published, modified = _iso(a["published_at"]), _iso(a.get("updated_at") or a["published_at"])
+    org = {"@type": "Organization", "name": s.site_name, "url": site + "/"}
+    ld = {"@type": "NewsArticle", "headline": a["title"][:110], "datePublished": published,
+          "dateModified": modified, "description": desc,
+          "mainEntityOfPage": site + request.url.path, "inLanguage": "vi-VN",
+          "image": [site + "/icons/og.png"], "author": org,
+          "publisher": {"@type": "Organization", "name": s.site_name,
+                        "logo": {"@type": "ImageObject", "url": site + "/icons/icon-512.png"}}}
     return _render(request, "news_article.html", title=f"{a['title']} | XS247", description=desc,
                    crumbs=[("/", "Trang chủ"), ("/tin-tuc", "Tin tức"), (request.url.path, a["title"])], active="tintuc",
-                   extra_ld=[ld], a=a, body=body, related=related, max_age=300)
+                   extra_ld=[ld], og_type="article", article_published=published,
+                   article_modified=modified if modified != published else "",
+                   a=a, body=body, related=related, max_age=300)
 
 
 @router.get("/lien-he", response_class=HTMLResponse)

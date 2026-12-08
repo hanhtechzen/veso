@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import date
 from urllib.parse import urlsplit
 
 from ..config import Settings
 from ..domain.games import GAMES
 from ..facebook.format import SKIP_GAMES, draw_url
-from ..site.data import REGION_SLUG
+from ..site.data import REGION_SLUG, WEEKDAY_SLUG_OF
 
 log = logging.getLogger("xs247.indexnow")
 KEY_RE = re.compile(r"^[A-Za-z0-9-]{8,128}$")
@@ -47,7 +48,8 @@ def key_location(settings: Settings) -> str:
 
 
 def urls_for_draw(site_url: str, draw: dict) -> list[str]:
-    """Trang của kỳ quay, trang kết quả mới nhất của miền/trò chơi, trang đài (nếu có) và trang chủ."""
+    """Trang của kỳ quay, trang kết quả mới nhất của miền/trò chơi, trang theo thứ (/xsmb-thu-5...) của miền,
+    trang đài (nếu có) và trang chủ."""
     site = site_url.rstrip("/")
     region = draw["region_code"]
     game = draw.get("game") or ""
@@ -56,6 +58,9 @@ def urls_for_draw(site_url: str, draw: dict) -> list[str]:
         urls.append(f"{site}/{GAMES[game].slug}")
     elif region in REGION_SLUG:
         urls.append(f"{site}/{REGION_SLUG[region]}")
+        day = draw.get("draw_date")
+        if isinstance(day, date):  # trang theo thứ liệt kê kỳ mới nhất của thứ đó nên cũng vừa đổi
+            urls.append(f"{site}/{REGION_SLUG[region]}-{WEEKDAY_SLUG_OF[day.weekday()]}")
         prov = draw.get("province_code") or ""
         if region in ("mn", "mt") and prov:
             urls.append(f"{site}/xs-{prov}")

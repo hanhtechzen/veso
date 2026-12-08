@@ -7,7 +7,10 @@
 <meta name="description" content="{{ description }}">
 <link rel="canonical" href="{{ canonical }}">
 {% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}
-<meta property="og:type" content="website">
+<meta property="og:type" content="{{ og_type or 'website' }}">
+{% if article_published %}<meta property="article:published_time" content="{{ article_published }}">
+{% if article_modified %}<meta property="article:modified_time" content="{{ article_modified }}">
+{% endif %}{% endif %}
 <meta property="og:site_name" content="{{ site_name }}">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="{{ title }}">
@@ -58,7 +61,7 @@
     <div><b>Kết quả</b><a href="/xsmb">Xổ số miền Bắc</a><a href="/xsmn">Xổ số miền Nam</a><a href="/xsmt">Xổ số miền Trung</a><a href="/vietlott-power-655">Power 6/55</a><a href="/vietlott-mega-645">Mega 6/45</a></div>
     <div><b>Sổ kết quả</b><a href="/so-ket-qua-xsmb-30-ngay">XSMB 30 ngày</a><a href="/so-ket-qua-xsmn-30-ngay">XSMN 30 ngày</a><a href="/so-ket-qua-xsmt-30-ngay">XSMT 30 ngày</a></div>
     <div><b>Thống kê</b><a href="/thong-ke-xsmb">Lô gan miền Bắc</a><a href="/thong-ke-xsmn">Lô gan miền Nam</a><a href="/thong-ke-xsmt">Lô gan miền Trung</a></div>
-    <div><b>Tiện ích</b><a href="/do-ve-anh.html">Dò vé bằng ảnh</a><a href="/cong-cu/#kq">Máy thời gian</a><a href="/thong-ke-phan-tich.html">Tổng quan thống kê</a><a href="/live.html">Tường thuật trực tiếp</a><a href="/tin-tuc">Tin tức</a><a href="/lien-he">Liên hệ</a></div>
+    <div><b>Tiện ích</b><a href="/do-ve-anh.html">Dò vé bằng ảnh</a><a href="/cong-cu/#may-thoi-gian">Máy thời gian</a><a href="/thong-ke-phan-tich.html">Tổng quan thống kê</a><a href="/live.html">Tường thuật trực tiếp</a><a href="/tin-tuc">Tin tức</a><a href="/lien-he">Liên hệ</a></div>
   </div>
   <p class="wrap note">Liên hệ: <a href="tel:{{ contact_tel }}">{{ contact_phone }}</a> · <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
   <p class="wrap note">XS247 là trang tra cứu và thống kê; không bán vé, không nhận đặt cược. Kết quả được đối chiếu nhiều nguồn trước khi công bố, nhưng hãy so với công ty xổ số trước khi lĩnh thưởng. Mỗi kỳ quay là ngẫu nhiên; không phương pháp nào đoán trước được kết quả. Hãy chơi trong mức chi tiêu đã định.</p>

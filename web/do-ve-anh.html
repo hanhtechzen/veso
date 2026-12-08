@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dò vé bằng ảnh | XS247</title>
+<title>Dò vé số bằng hình ảnh: chụp vé, đọc số, dò kết quả | XS247</title>
 <meta property="og:site_name" content="XS247">
 <link rel="canonical" href="https://xs247.mobi/do-ve-anh.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="vi_VN">
-<meta property="og:title" content="Dò vé bằng ảnh | XS247">
+<meta property="og:title" content="Dò vé số bằng hình ảnh: chụp vé, đọc số, dò kết quả | XS247">
 <meta property="og:description" content="Chụp ảnh vé số giấy, đọc số ngay trên điện thoại rồi dò kết quả. Ảnh không rời khỏi thiết bị của bạn.">
 <meta property="og:url" content="https://xs247.mobi/do-ve-anh.html">
 <meta property="og:image" content="https://xs247.mobi/icons/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Dò vé số bằng hình ảnh", "url": "https://xs247.mobi/do-ve-anh.html", "description": "Chụp ảnh vé số giấy, đọc số ngay trên điện thoại rồi dò kết quả xổ số ba miền và Vietlott. Ảnh không rời khỏi thiết bị.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Android, iOS, Windows, macOS", "browserRequirements": "Trình duyệt web có bật JavaScript", "inLanguage": "vi-VN", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"}, "publisher": {"@type": "Organization", "name": "XS247", "url": "https://xs247.mobi/"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Ảnh vé có được gửi lên máy chủ không?", "acceptedAnswer": {"@type": "Answer", "text": "Không. Ảnh được đọc ngay trên điện thoại hoặc máy tính của bạn. Chỉ các con số bạn đã xác nhận mới được gửi đi để dò kết quả."}}, {"@type": "Question", "name": "Dò được những loại vé nào?", "acceptedAnswer": {"@type": "Answer", "text": "Vé xổ số kiến thiết miền Bắc, miền Nam, miền Trung và vé Vietlott Power 6/55, Mega 6/45, Lotto 5/35, Max 3D, Max 3D Pro."}}, {"@type": "Question", "name": "Máy đọc sai số thì làm sao?", "acceptedAnswer": {"@type": "Answer", "text": "Ở bước 2, sửa lại các con số, đài và ngày quay cho khớp với vé giấy rồi bấm Dò vé. Bạn cũng có thể bấm Nhập tay để gõ số mà không cần ảnh."}}, {"@type": "Question", "name": "Vì sao lần đầu dùng phải chờ lâu hơn?", "acceptedAnswer": {"@type": "Answer", "text": "Lần đầu, trình duyệt tải khoảng 11 MB dữ liệu đọc chữ. Từ lần sau dữ liệu này được dùng lại nên đọc ảnh nhanh hơn."}}, {"@type": "Question", "name": "Kết quả dò vé có dùng để lĩnh thưởng được không?", "acceptedAnswer": {"@type": "Answer", "text": "Kết quả chỉ để tham khảo. Trước khi lĩnh thưởng, hãy đối chiếu vé với kết quả của công ty xổ số hoặc Vietlott."}}]}]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -67,6 +68,7 @@ select,input[type=text],input[type=date]{padding:10px 12px;border:1.5px solid va
 .ball{min-width:2.3em;height:2.3em;padding:0 .4em;border-radius:999px;display:grid;place-items:center;font:800 .95rem "Be Vietnam Pro",sans-serif;background:var(--surface-2);border:1.5px solid var(--line)}
 .pill{font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 .pill.win{background:var(--gold);color:#3a2a00;font-size:.9rem}
+.faq details{border-top:1px solid var(--line);padding:10px 0}.faq details:first-of-type{border-top:0}.faq summary{font-weight:700;cursor:pointer}.faq details p{margin:6px 0 0;color:var(--muted)}
 </style>
 <link rel="stylesheet" href="/assets/lv-colors.css">
 </head>
@@ -121,6 +123,15 @@ select,input[type=text],input[type=date]{padding:10px 12px;border:1.5px solid va
     <div id="res"></div>
     <p class="meta">Kết quả chỉ để tham khảo, hãy đối chiếu với công ty xổ số trước khi lĩnh thưởng.</p>
   </div>
+
+  <section class="card faq" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Câu hỏi thường gặp</h2>
+    <details><summary>Ảnh vé có được gửi lên máy chủ không?</summary><p>Không. Ảnh được đọc ngay trên điện thoại hoặc máy tính của bạn. Chỉ các con số bạn đã xác nhận mới được gửi đi để dò kết quả.</p></details>
+    <details><summary>Dò được những loại vé nào?</summary><p>Vé xổ số kiến thiết miền Bắc, miền Nam, miền Trung và vé Vietlott Power 6/55, Mega 6/45, Lotto 5/35, Max 3D, Max 3D Pro.</p></details>
+    <details><summary>Máy đọc sai số thì làm sao?</summary><p>Ở bước 2, sửa lại các con số, đài và ngày quay cho khớp với vé giấy rồi bấm Dò vé. Bạn cũng có thể bấm Nhập tay để gõ số mà không cần ảnh.</p></details>
+    <details><summary>Vì sao lần đầu dùng phải chờ lâu hơn?</summary><p>Lần đầu, trình duyệt tải khoảng 11 MB dữ liệu đọc chữ. Từ lần sau dữ liệu này được dùng lại nên đọc ảnh nhanh hơn.</p></details>
+    <details><summary>Kết quả dò vé có dùng để lĩnh thưởng được không?</summary><p>Kết quả chỉ để tham khảo. Trước khi lĩnh thưởng, hãy đối chiếu vé với kết quả của công ty xổ số hoặc Vietlott.</p></details>
+  </section>
 </main>
 <script>
 const $ = s => document.querySelector(s);
@@ -378,7 +389,7 @@ function validate() {
 }
 function drawLink(d, g) {
   if (g === 'power655') return '/vietlott-power-655';
-  if (g === 'mega645') return '/vietlott';
+  if (g === 'mega645') return '/vietlott-mega-645';
   if (g === 'lotto535') return '/vietlott-lotto-535';
   if (g === 'max3d') return '/vietlott-max-3d';
   if (g === 'max3dpro') return '/vietlott-max-3d-pro';
