@@ -94,6 +94,28 @@ def _render(request: Request, tpl: str, *, title: str, description: str, crumbs:
     return resp
 
 
+class SlashRedirect:
+    """/xsmb/ -> /xsmb bằng 301 (Starlette mặc định trả 307, là chuyển hướng tạm thời).
+    Chỉ GET/HEAD: chuyển hướng 301 với POST làm trình duyệt đổi sang GET. Bỏ qua API /v1/ và /cong-cu/ (thư mục tĩnh).
+    Viết dạng ASGI thuần để không ảnh hưởng luồng trực tiếp /v1/live/stream."""
+
+    KEEP = ("/v1/", "/cong-cu/")
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in ("GET", "HEAD"):
+            path = scope["path"]
+            if len(path) > 1 and path.endswith("/") and not path.startswith(self.KEEP):
+                qs = scope.get("query_string", b"").decode("latin-1")
+                # "/" + strip: //ten-mien-khac/ không thành địa chỉ //ten-mien-khac (chuyển hướng mở)
+                target = "/" + path.strip("/") + (f"?{qs}" if qs else "")
+                await RedirectResponse(target, status_code=301)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
 def _not_found(request: Request, message: str) -> HTMLResponse:
     return _render(request, "notfound.html", title="Không tìm thấy trang | XS247", description=message,
                    crumbs=[("/", "Trang chủ")], status=404, noindex=True, message=message, max_age=60)
@@ -304,7 +326,7 @@ async def province_page(request: Request, code: str):
                    description=f"Kết quả xổ số {p['name']} mới nhất và 10 kỳ gần đây; lịch quay {days}; thống kê lô gan {p['name']}.",
                    crumbs=[("/", "Trang chủ"), (f"/{D.REGION_SLUG[region]}", f"Xổ số {D.REGION_NAMES[region]}"), (f"/xs-{code}", p["name"])],
                    active=region, region=region, slug=D.REGION_SLUG[region], region_name=D.REGION_NAMES[region], code=code, pname=p["name"],
-                   h1=f"Xổ số {p['name']}", summary=summary, draws=draws, display=D.DISPLAY[region],
+                   h1=f"Xổ số {p['name']}", summary=summary, draws=draws, display=D.DISPLAY[region], noindex=not draws,
                    latest_label=f"{D.weekday(draws[0]['draw_date'])} {D.dmy(draws[0]['draw_date'])}" if draws else "", max_age=300)
 
 
@@ -346,6 +368,12 @@ async def _game_page(request: Request, g, day: date | None):
     async with request.app.state.pool.connection() as conn:
         recent = await D.game_draws(conn, g.code, limit=30 if g.multi_daily else 20)
         day_draws = await D.game_draws(conn, g.code, day=day) if day else []
+        prev_day = next_day = None
+        before: list[dict] = []
+        if day and day_draws:
+            prev_day, next_day = await D.game_neighbour_days(conn, g.code, day)
+            if not g.multi_daily:  # Keno/Bingo18 đã có bảng mọi kỳ trong ngày
+                before = await D.game_draws_before(conn, g.code, day, 5)
         if g.code in JACKPOT_GAMES:
             for d in (day_draws if day else recent)[:1]:
                 d["jackpot"] = (await D.jackpots(conn, [d["id"]])).get(d["id"])
@@ -382,7 +410,9 @@ async def _game_page(request: Request, g, day: date | None):
                    crumbs=crumbs, active=g.family, region=g.code, g=g, h1=f"Kết quả {g.name}{when}", summary=summary, main=main,
                    day_draws=day_draws if (day and g.multi_daily) else [], recent=[] if day else recent, slug=g.slug, odds_text=odds,
                    hero=(not day and g.family == "vietlott"), next_info=_next_info(g, nxt.get(g.code), recent[0] if recent else None, gap if (not day and g.family == "vietlott") else None),
-                   quick_links=_quick_links(g),
+                   quick_links=_quick_links(g), day=day, before=before, noindex=main is None,
+                   prev_url=f"/{g.slug}-{D.slug_date(prev_day)}" if prev_day else None, prev_label=D.dmy(prev_day) if prev_day else "",
+                   next_url=f"/{g.slug}-{D.slug_date(next_day)}" if next_day else None, next_label=D.dmy(next_day) if next_day else "",
                    max_age=86400 if day and (date.today() - day).days > 2 else (60 if g.multi_daily else 120))
 
 
@@ -394,9 +424,7 @@ for _g in GAMES.values():
         async def latest(request: Request):
             return await _game_page(request, g, None)
 
-        async def by_day(request: Request, ds: str):
-            if ds in D.WEEKDAY_SLUGS:
-                return await _region_weekday(request, region, D.WEEKDAY_SLUGS[ds])
+        async def by_day(request: Request, ds: str):  # trang theo thứ chỉ có ở 3 miền, trò chơi không có
             day = D.parse_slug_date(ds)
             return await _game_page(request, g, day) if day else _not_found(request, "Ngày không hợp lệ.")
         router.add_api_route(f"/{g.slug}", latest, response_class=HTMLResponse, include_in_schema=False)
@@ -434,7 +462,7 @@ async def _hub(request: Request, family: str):
         lead = "Kết quả xổ số điện toán 1*2*3, Thần Tài 4 và 6x36. Loại xổ số này chưa có nguồn tự động được kiểm chứng; kết quả do quản trị viên nhập và xác minh."
     path = "/vietlott" if family == "vietlott" else "/xs-dien-toan"
     return _render(request, "hub.html", title=title, description=desc, crumbs=[("/", "Trang chủ"), (path, h1)], active=family,
-                   h1=h1, lead=lead, items=items, max_age=60)
+                   h1=h1, lead=lead, items=items, noindex=not any(it["d"] for it in items), max_age=60)
 
 
 @router.get("/vietlott", response_class=HTMLResponse)
@@ -523,7 +551,8 @@ async def _stats(request: Request, region: str, code: str | None):
     crumbs = [("/", "Trang chủ"), (f"/{slug}", f"Xổ số {D.REGION_NAMES[region]}"), (path, "Thống kê" + (f" {name}" if p else ""))]
     return _render(request, "stats.html", title=f"{h1}: lô lâu chưa về, lô về nhiều | XS247",
                    description=f"Lô gan, lô về nhiều và về ít của {name}, cập nhật sau mỗi kỳ quay. Kèm giải thích trung thực về xác suất.",
-                   crumbs=crumbs, active=region, region=region, h1=h1, summary=summary, st=st, scope=scope, unit=unit, current=code, max_age=600)
+                   crumbs=crumbs, active=region, region=region, h1=h1, summary=summary, st=st, scope=scope, unit=unit, current=code,
+                   noindex=not draws, max_age=600)
 
 
 for _r, _slug in D.REGION_SLUG.items():
@@ -575,7 +604,7 @@ async def stats_other(request: Request, g):
     return _render(request, "stats_other.html", title=f"Thống kê {g.name}: tần suất kết quả | XS247",
                    description=f"Thống kê kết quả {g.name} trong {n} kỳ gần nhất: chỉ mô tả quá khứ, mỗi kỳ là ngẫu nhiên.",
                    crumbs=[("/", "Trang chủ"), (f"/{g.slug}", g.name.replace("Vietlott ", "")), (f"/thong-ke-{g.slug}", "Thống kê")],
-                   active=g.code, region=g.code, g=g, h1=f"Thống kê {g.name}", draws=n, scope=scope, max_age=600, **ctx)
+                   active=g.code, region=g.code, g=g, h1=f"Thống kê {g.name}", draws=n, scope=scope, noindex=not n, max_age=600, **ctx)
 
 
 async def stats_game(request: Request, g):
@@ -604,7 +633,7 @@ async def stats_game(request: Request, g):
                    description=f"Tần suất từng số {g.name} trong {len(recent)} kỳ gần nhất, số lâu chưa về, kèm xác suất lý thuyết {theory:.1%} mỗi số.",
                    crumbs=[("/", "Trang chủ"), (f"/{g.slug}", g.name.replace("Vietlott ", "")), (f"/thong-ke-{g.slug}", "Thống kê")],
                    active=g.code, region=g.code, g=g, h1=f"Thống kê {g.name}", draws=n, recent=len(recent), rf=rf, mx=mx,
-                   gan=gan, hot=hot, cold=cold, theory=theory, expected=expected, scope=scope, max_age=600)
+                   gan=gan, hot=hot, cold=cold, theory=theory, expected=expected, scope=scope, noindex=not n, max_age=600)
 
 
 async def stats_province(request: Request, code: str):
@@ -718,7 +747,8 @@ NAV_JS = r"""(function () {
 # API dữ liệu công khai (/v1/...) để Google tải được khi dựng các trang tĩnh (thống kê, dò vé, chơi thử, trực tiếp);
 # Caddy gắn X-Robots-Tag: noindex cho /v1/* nên JSON không bị lập chỉ mục. Chỉ chặn phần riêng tư, ghi dữ liệu, luồng trực tiếp.
 ROBOTS_DISALLOW = ("/v1/admin/", "/v1/auth/", "/v1/user/", "/v1/play/", "/v1/ai/", "/v1/t$", "/v1/live/stream",
-                   "/v1/check-ticket", "/v1/contact", "/admin.html", "/chon-ngay", "/tim-kiem")
+                   "/v1/check-ticket", "/v1/contact", "/admin.html", "/chon-ngay")
+# /tim-kiem không chặn ở đây: trang có noindex, Google phải tải được trang mới đọc được noindex
 
 
 @router.get("/robots.txt")

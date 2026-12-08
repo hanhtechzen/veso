@@ -126,6 +126,23 @@ async def game_draws(conn, game: str, limit: int = 20, day: date | None = None) 
     return await _draws(conn, "d.province_code = %s", (game,), limit=limit, order="d.draw_date DESC, d.draw_seq DESC NULLS LAST")
 
 
+async def game_neighbour_days(conn, game: str, day: date) -> tuple[date | None, date | None]:
+    """Ngày quay liền trước và liền sau của một trò chơi (để có nút Kỳ trước / Kỳ sau)."""
+    prev = await (await conn.execute(
+        "SELECT max(draw_date) AS d FROM lottery_draws WHERE province_code = %s AND current_version IS NOT NULL AND draw_date < %s",
+        (game, day))).fetchone()
+    nxt = await (await conn.execute(
+        "SELECT min(draw_date) AS d FROM lottery_draws WHERE province_code = %s AND current_version IS NOT NULL AND draw_date > %s",
+        (game, day))).fetchone()
+    return (prev or {}).get("d"), (nxt or {}).get("d")
+
+
+async def game_draws_before(conn, game: str, day: date, limit: int = 5) -> list[dict]:
+    """Các kỳ ngay trước một ngày (bảng "Các kỳ trước" trên trang ngày)."""
+    return await _draws(conn, "d.province_code = %s AND d.draw_date < %s", (game, day), limit=limit,
+                        order="d.draw_date DESC, d.draw_seq DESC NULLS LAST")
+
+
 async def jackpots(conn, draw_ids: list[str]) -> dict[str, dict]:
     """Giá trị Jackpot (đồng) theo kỳ: {draw_id: {"jackpot1": ..., "jackpot2": ...}}; kỳ chưa có thì không có khóa.
     Lỗi (ví dụ chưa chạy migration) chỉ làm mất dòng Jackpot, không làm hỏng trang."""
@@ -282,8 +299,9 @@ async def region_snapshot(conn, region: str) -> dict:
 
 
 # Trang công khai không phụ thuộc dữ liệu: trang máy chủ tạo và trang tĩnh (Caddy phục vụ từ web/)
+# (/cong-cu/ là ứng dụng một trang, mặc định hiện lại bảng XSMB: gắn noindex, không đưa vào sitemap)
 FIXED_PAGES = ("/lich-quay-xo-so", "/luat-choi", "/so-sanh", "/lien-he",
-               "/cong-cu/", "/live.html", "/thong-ke-phan-tich.html", "/choi-thu.html", "/do-ve-anh.html")
+               "/live.html", "/thong-ke-phan-tich.html", "/choi-thu.html", "/do-ve-anh.html")
 SITEMAP_MAX_URLS = 50000  # giới hạn của giao thức sitemap cho mỗi tệp
 
 
@@ -312,17 +330,18 @@ async def sitemap_sections(conn, stats_games: tuple[str, ...] = ()) -> dict[str,
                 pages.append((f"/{slug}-{WEEKDAY_SLUG_OF[wd]}", last_by_wd[wd]))
         if region != "mb":
             for p in await provinces_of(conn, region):
-                last = latest_by_prov.get(p["code"])
-                pages.append((f"/xs-{p['code']}", last))
-                pages.append((f"/thong-ke-xs-{p['code']}", last))
-    vl_last = max((latest_by_prov.get(g.code) for g in GAMES.values() if g.family == "vietlott"
-                   and latest_by_prov.get(g.code)), default=None)
-    dt_last = max((latest_by_prov.get(g.code) for g in GAMES.values() if g.family == "dientoan"
-                   and latest_by_prov.get(g.code)), default=None)
-    pages += [("/vietlott", vl_last), ("/xs-dien-toan", dt_last)]
+                # Đài chưa có kỳ nào: trang gần như trống (noindex), không đưa vào sitemap
+                if last := latest_by_prov.get(p["code"]):
+                    pages.append((f"/xs-{p['code']}", last))
+                    pages.append((f"/thong-ke-xs-{p['code']}", last))
+    for hub, family in (("/vietlott", "vietlott"), ("/xs-dien-toan", "dientoan")):
+        if hub_last := max((latest_by_prov[g.code] for g in GAMES.values()
+                            if g.family == family and latest_by_prov.get(g.code)), default=None):
+            pages.append((hub, hub_last))
     for g in GAMES.values():
         last = latest_by_prov.get(g.code)
-        pages.append((f"/{g.slug}", last))
+        if last:
+            pages.append((f"/{g.slug}", last))
         if last and g.code in stats_games:
             pages.append((f"/thong-ke-{g.slug}", last))
         if last:

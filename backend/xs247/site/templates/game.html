@@ -1,8 +1,21 @@
 {% extends "base.html" %}{% from "macros_game.html" import game_result, vl_hero, vl_clock_script %}
+{% macro draws_table(title, rows) %}
+<div class="card"><h2>{{ title }}</h2>
+  <div class="tablewrap"><table class="list"><thead><tr><th>Kỳ</th><th>Ngày quay</th><th>Kết quả</th></tr></thead><tbody>
+  {% for d in rows %}<tr><td class="mono">{{ '%0*d' % (g.seq_width, d.draw_seq) if d.draw_seq else '–' }}</td><td class="rk-date"><a href="/{{ slug }}-{{ d.draw_date.strftime('%d-%m-%Y') }}">{% if g.multi_daily %}{{ d.draw_date.strftime('%d/%m') }}{% else %}{{ weekday(d.draw_date) }} {{ d.draw_date.strftime('%d/%m/%Y') }}{% endif %}</a></td><td>{% if g.kind == 'pick' %}<div class="rk-nums{% if g.main_count > 8 %} many{% endif %}">{% for n in d.prizes.get('main', []) %}<span class="rk-n{% if g.code == 'keno' and n|int > 40 %} hi{% endif %}">{{ n }}</span>{% endfor %}{% for n in d.prizes.get('special', []) %}<span class="rk-n sp">{{ n }}</span>{% endfor %}</div>{% elif g.kind == 'digits' %}<div class="rk-groups">{% for code, label in [('db','ĐB'),('g1','Nhất'),('g2','Nhì'),('g3','Ba'),('g4','Tư'),('g5','Năm'),('g6','Sáu')] if d.prizes.get(code) %}<div class="rk-grp"><span class="rk-lab">{{ label }}</span>{% for n in d.prizes[code] %}<span class="rk-n w3{% if code == 'db' %} sp{% endif %}">{{ n }}</span>{% endfor %}</div>{% endfor %}</div>{% elif g.kind == 'dice' %}{% set dv = d.prizes.get('main', []) %}<div class="rk-nums">{% for n in dv %}<span class="rk-n die">{{ n }}</span>{% endfor %}{% if dv %}<span class="rk-sum">= {{ dv|map('int')|sum }}</span>{% endif %}</div>{% else %}<span class="mono">{{ compact(g, d) }}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endmacro %}
 {% block content %}
 <h1>{{ h1 }}</h1>
 <p class="lead">{{ summary }}{% if g.schedule %} {{ g.schedule }}.{% endif %} {% if g.code in ('power655', 'mega645', 'lotto535', 'keno', 'max3d', 'max3dpro', 'bingo18') %}<a href="/luat-choi#{{ g.code }}">Luật chơi &amp; cơ cấu giải</a>{% endif %}</p>
 <p class="print-hide"><button class="btn ghost" type="button" data-fav-province="{{ g.code }}" data-name="{{ g.name.replace("Vietlott ", "") }}">☆ Theo dõi {{ g.name.replace("Vietlott ", "") }}</button>{% if g.kind == "pick" and g.code != "keno" %} <a class="btn ghost" href="/so-sanh?pham-vi={{ g.code }}">So sánh các con số</a>{% endif %}</p>
+{% if day and main %}
+<nav class="daynav vl-daynav print-hide" aria-label="Kỳ quay khác">
+  {% if prev_url %}<a class="btn ghost" href="{{ prev_url }}" rel="prev" aria-label="Kỳ quay trước, ngày {{ prev_label }}">‹ Kỳ trước<span class="hide-m"> ({{ prev_label }})</span></a>{% endif %}
+  <a class="btn ghost" href="/{{ slug }}" aria-label="Kết quả {{ g.name }} mới nhất">Mới nhất</a>
+  {% if next_url %}<a class="btn ghost" href="{{ next_url }}" rel="next" aria-label="Kỳ quay sau, ngày {{ next_label }}">Kỳ sau<span class="hide-m"> ({{ next_label }})</span> ›</a>{% endif %}
+</nav>
+{% endif %}
 {% if day_draws %}
 <div class="card"><h2>Tất cả kỳ quay trong ngày ({{ day_draws|length }} kỳ)</h2>
   <div class="tablewrap"><table class="list"><thead><tr><th>Kỳ</th><th>Kết quả</th></tr></thead><tbody>
@@ -18,10 +31,16 @@
   {% if g.code in ('power655', 'mega645') %}<p class="print-hide">{% set tk = 'power655' if g.code == 'power655' else g.code %}<a class="btn" href="/cong-cu/#{{ tk }}-do-ve">Dò vé</a> <a class="btn ghost" href="/cong-cu/#{{ tk }}-may-thoi-gian">Máy thời gian</a></p>{% endif %}
 </section>
 {% endif %}
-{% if recent %}
-<div class="card"><h2>Các kỳ gần đây</h2>
-  <div class="tablewrap"><table class="list"><thead><tr><th>Kỳ</th><th>Ngày quay</th><th>Kết quả</th></tr></thead><tbody>
-  {% for d in recent %}<tr><td class="mono">{{ '%0*d' % (g.seq_width, d.draw_seq) if d.draw_seq else '–' }}</td><td class="rk-date"><a href="/{{ slug }}-{{ d.draw_date.strftime('%d-%m-%Y') }}">{% if g.multi_daily %}{{ d.draw_date.strftime('%d/%m') }}{% else %}{{ weekday(d.draw_date) }} {{ d.draw_date.strftime('%d/%m/%Y') }}{% endif %}</a></td><td>{% if g.kind == 'pick' %}<div class="rk-nums{% if g.main_count > 8 %} many{% endif %}">{% for n in d.prizes.get('main', []) %}<span class="rk-n{% if g.code == 'keno' and n|int > 40 %} hi{% endif %}">{{ n }}</span>{% endfor %}{% for n in d.prizes.get('special', []) %}<span class="rk-n sp">{{ n }}</span>{% endfor %}</div>{% elif g.kind == 'digits' %}<div class="rk-groups">{% for code, label in [('db','ĐB'),('g1','Nhất'),('g2','Nhì'),('g3','Ba'),('g4','Tư'),('g5','Năm'),('g6','Sáu')] if d.prizes.get(code) %}<div class="rk-grp"><span class="rk-lab">{{ label }}</span>{% for n in d.prizes[code] %}<span class="rk-n w3{% if code == 'db' %} sp{% endif %}">{{ n }}</span>{% endfor %}</div>{% endfor %}</div>{% elif g.kind == 'dice' %}{% set dv = d.prizes.get('main', []) %}<div class="rk-nums">{% for n in dv %}<span class="rk-n die">{{ n }}</span>{% endfor %}{% if dv %}<span class="rk-sum">= {{ dv|map('int')|sum }}</span>{% endif %}</div>{% else %}<span class="mono">{{ compact(g, d) }}</span>{% endif %}</td></tr>{% endfor %}
-  </tbody></table></div></div>
+{% if recent %}{{ draws_table("Các kỳ gần đây", recent) }}{% endif %}
+{% if before %}{{ draws_table("Các kỳ trước ngày " ~ day.strftime('%d/%m/%Y'), before) }}{% endif %}
+{% if day and main %}
+<section class="card"><h2>Về {{ g.name }}</h2>
+  <p>{% if g.kind == 'pick' and g.main_count and g.main_max %}Mỗi kỳ {{ g.name }} quay ra {{ g.main_count }} số trong các số từ 01 đến {{ '%02d' % g.main_max }}{% if g.special_max and g.special_same_drum %}, sau đó quay thêm một số đặc biệt từ cùng lồng cầu{% elif g.special_max %}, cùng một số đặc biệt từ 01 đến {{ '%02d' % g.special_max }}{% endif %}. {% endif %}{% if g.family == 'vietlott' %}Kết quả lấy từ trang chính thức vietlott.vn và tự cập nhật sau mỗi kỳ quay.{% else %}Kết quả do quản trị viên nhập và xác minh.{% endif %} Khi dò vé, hãy đối chiếu thêm với vé giấy hoặc tại điểm bán.</p>
+  <ul>
+    <li><a href="/{{ slug }}">Kết quả {{ g.name }} mới nhất</a>: kỳ quay gần nhất và giờ quay kỳ kế tiếp.</li>
+    {% for q in quick_links %}<li><a href="{{ q.href }}">{{ q.name }} {{ g.name.replace("Vietlott ", "") }}</a>: {{ q.desc }}</li>{% endfor %}
+    {% if g.code in ('power655', 'mega645', 'lotto535', 'keno', 'max3d', 'max3dpro', 'bingo18') %}<li><a href="/luat-choi#{{ g.code }}">Luật chơi và cơ cấu giải {{ g.name.replace("Vietlott ", "") }}</a>: cách chơi, các hạng giải và giá trị giải.</li>{% endif %}
+  </ul>
+</section>
 {% endif %}
 {% endblock %}
