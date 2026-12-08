@@ -115,6 +115,13 @@ def test_caddy_marks_api_responses_noindex():
     assert re.search(r'header /v1/\* X-Robots-Tag "noindex"', caddy)
 
 
+def test_caddy_redirects_www_to_bare_domain():
+    caddy = (ROOT / "Caddyfile").read_text(encoding="utf-8")
+    m = re.search(r"@www header_regexp (\w+) Host \^www\\\.\(\.\+\)\$\n\s*redir @www https://\{re\.(\w+)\.1\}\{uri\} permanent", caddy)
+    assert m, "www.<tên miền> phải chuyển 301 về tên miền chính"
+    assert m.group(1) == m.group(2), "tên nhóm regex phải khớp placeholder"
+
+
 # ===================== JSON-LD trang chủ =====================
 def _graph(html: str) -> list[dict]:
     raw = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
