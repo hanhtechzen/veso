@@ -11,6 +11,7 @@ from ..sources.base import DrawRef, ParseError
 from ..sources.registry import active_sources, build
 from .context import Ctx
 from .fetcher import fetch_raw
+from .jackpot import save_jackpot
 from .pipeline import ingest
 
 log = logging.getLogger(__name__)
@@ -52,6 +53,9 @@ async def collect_draws(ctx: Ctx, draws: list[dict]) -> None:
                     if seq:
                         await conn.execute("UPDATE lottery_draws SET draw_seq = %s WHERE id = %s",  # số kỳ của nguồn chính thức ghi đè số kỳ tự đoán
                                            (seq, ref.id))
+                    jackpot = (parsed.meta or {}).get("jackpot")
+                    if jackpot and out["status"] in ("complete", "partial"):  # chỉ tin Jackpot khi kết quả cùng trang hợp lệ
+                        await save_jackpot(conn, ref.id, src["code"], jackpot)
                 ctx.alerts.extend(out["alerts"])
 
             for d, r in zip(items, await asyncio.gather(*(one(d) for d in items), return_exceptions=True)):

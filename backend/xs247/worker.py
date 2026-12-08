@@ -14,6 +14,7 @@ from redis.asyncio import Redis
 
 from .alerts import heartbeat, send
 from .collector.context import Ctx, make_http
+from .collector.jackpot import draws_missing_jackpot
 from .collector.live import collect_draws, flush_alerts, pending_draws, watch
 from .collector.planner import plan_day
 from .config import VN_TZ, WINDOWS, get_settings
@@ -79,6 +80,14 @@ class Worker:
                  if d.get("scheduled_at") and d["scheduled_at"] <= cutoff]
         if draws:
             log.info("Lấy bù %d kỳ quá giờ chưa có kết quả: %s", len(draws), ", ".join(d["id"] for d in draws[:10]))
+            await collect_draws(self.ctx, draws)
+
+    async def jackpots(self) -> None:
+        """Lấy bù Jackpot cho kỳ Power/Mega đã công bố mà chưa có (trang chi tiết kỳ lên chậm, hoặc vừa triển khai)."""
+        async with self.pool.connection() as conn:
+            draws = await draws_missing_jackpot(conn, today() - timedelta(days=2))
+        if draws:
+            log.info("Lấy bù Jackpot cho %d kỳ: %s", len(draws), ", ".join(d["id"] for d in draws))
             await collect_draws(self.ctx, draws)
 
     async def backfill(self) -> None:
@@ -214,6 +223,8 @@ class Worker:
         s.add_job(self.backfill, "cron", hour=3, minute=0, id="backfill")
         s.add_job(self.catch_up, "interval", minutes=20, id="catch-up",
                   next_run_time=datetime.now(VN_TZ) + timedelta(seconds=45))   # chạy ngay sau khi khởi động
+        # Power/Mega quay 18:00, có kết quả khoảng 18:30: thử lại mỗi giờ buổi tối và một lần buổi sáng (ít yêu cầu)
+        s.add_job(self.jackpots, "cron", hour="9,18-23", minute=35, id="jackpot-catch-up")
         s.add_job(self.overdue, "interval", minutes=1, id="overdue")
         s.add_job(self.beat, "interval", minutes=1, id="heartbeat")
         s.add_job(self.forecasts, "interval", minutes=30, id="forecasts")

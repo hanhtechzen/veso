@@ -41,6 +41,14 @@
 {% endif %}
 {%- endmacro %}
 
+{# Giá trị Jackpot của kỳ: Power 6/55 có Jackpot 1 và Jackpot 2, Mega 6/45 có một Jackpot; thiếu dữ liệu thì không hiện gì #}
+{% macro vl_jackpot(g, d) -%}
+{% set jp = d.get('jackpot') if d else none %}
+{% if jp and jp.jackpot1 %}<p class="vl-jackpot">{% if g.code == 'power655' %}Jackpot 1: {{ _jp_amount(jp.jackpot1) }}{% if jp.jackpot2 %}<span aria-hidden="true"> · </span>Jackpot 2: {{ _jp_amount(jp.jackpot2) }}{% endif %}{% else %}Jackpot: {{ _jp_amount(jp.jackpot1) }}{% endif %}</p>{% endif %}
+{%- endmacro %}
+
+{% macro _jp_amount(n) -%}<b><data value="{{ n }}" title="{{ vnd(n) }}">{{ jackpot_text(n) }}</data></b>{%- endmacro %}
+
 {% macro vl_special_note(g) -%}
 {% if g.code == 'power655' %}<p class="vl-note"><span class="vl-ball sp xs" aria-hidden="true"></span> Số vàng là số đặc biệt, dùng cho giải Jackpot 2.</p>
 {% elif g.special_max %}<p class="vl-note"><span class="vl-ball sp xs" aria-hidden="true"></span> Số vàng là số đặc biệt của kỳ quay.</p>{% endif %}
@@ -65,7 +73,7 @@
   <div class="vl-latest">
     {% if d %}
     <div class="vl-latest-head"><b>Kết quả mới nhất</b><span>{% if d.draw_seq %}Kỳ {{ '%0*d' % (g.seq_width, d.draw_seq) }}, {% endif %}{{ weekday(d.draw_date) }} {{ d.draw_date.strftime('%d/%m/%Y') }}</span></div>
-    {% if g.kind == 'pick' %}{{ vl_balls(g, d) }}{{ vl_special_note(g) }}{% if g.code == 'keno' %}{% set k = keno_stats(d) %}<p class="vl-note">Nhỏ (01–40): {{ k.small }} số · Lớn (41–80): {{ k.big }} số · Chẵn: {{ k.even }} · Lẻ: {{ k.odd }}</p>{% endif %}
+    {% if g.kind == 'pick' %}{{ vl_balls(g, d) }}{{ vl_jackpot(g, d) }}{{ vl_special_note(g) }}{% if g.code == 'keno' %}{% set k = keno_stats(d) %}<p class="vl-note">Nhỏ (01–40): {{ k.small }} số · Lớn (41–80): {{ k.big }} số · Chẵn: {{ k.even }} · Lẻ: {{ k.odd }}</p>{% endif %}
     {% else %}{{ game_result(g, d) }}{% endif %}
     {% if odds_text %}<p class="vl-note">{{ odds_text }}</p>{% endif %}
     {% else %}<p class="hint">Chưa có kết quả.</p>{% endif %}
@@ -76,7 +84,8 @@
 
 {% macro game_result(g, d, big=true) -%}
 {% if g.kind == 'pick' %}
-  <div class="rk-nums{% if g.main_count > 8 %} many{% endif %}">{% for n in d.prizes.get('main', []) %}<span class="rk-n{% if g.code == 'keno' and n|int > 40 %} hi{% endif %}">{{ n }}</span>{% endfor %}{% for n in d.prizes.get('special', []) %}<span class="rk-n sp" title="Số đặc biệt">{{ n }}</span>{% endfor %}</div>
+  <div class="rk-nums{% if g.main_count > 8 %} many{% endif %}">{% for n in d.prizes.get('main', []) %}<span class="rk-n{% if g.code == 'keno' and n|int > 40 %} hi{% endif %}">{{ n }}</span>{% endfor %}{% for n in d.prizes.get('special', []) %}<span class="rk-plus" aria-hidden="true">+</span><span class="rk-n sp" title="Số đặc biệt">{{ n }}</span>{% endfor %}</div>
+  {{ vl_jackpot(g, d) }}
   {% if g.code == 'keno' %}{% set k = keno_stats(d) %}<p class="hint center">Nhỏ (01–40): {{ k.small }} số · Lớn (41–80): {{ k.big }} số · Chẵn: {{ k.even }} · Lẻ: {{ k.odd }}</p>{% endif %}
 {% elif g.kind == 'dice' %}
   {% set nums = d.prizes.get('main', []) %}

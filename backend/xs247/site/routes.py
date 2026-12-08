@@ -17,12 +17,14 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from ..collector.jackpot import JACKPOT_GAMES
 from ..domain.games import GAMES
 from . import data as D
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-templates.env.globals.update(weekday=D.weekday, compact=D.compact, keno_stats=D.keno_stats)
+templates.env.globals.update(weekday=D.weekday, compact=D.compact, keno_stats=D.keno_stats,
+                             jackpot_text=D.jackpot_text, vnd=D.vnd)
 # Menu giống bản Công cụ: hàng chính 4 mục, hàng phụ đổi theo mục đang xem
 NAV = [("/", "Kết quả", "kq"), ("/vietlott", "Vietlott", "vl"), ("/thong-ke-phan-tich.html", "Thống kê", "tk"),
        ("/choi-thu.html", "Chơi thử", "ct"), ("/do-ve-anh.html", "Dò vé", "dv"),
@@ -131,6 +133,8 @@ async def home(request: Request):
             if g.code not in ("power655", "mega645"):
                 continue
             ds = await D.game_draws(conn, g.code, limit=1)
+            if ds:
+                ds[0]["jackpot"] = (await D.jackpots(conn, [ds[0]["id"]])).get(ds[0]["id"])
             games.append({"slug": g.slug, "name": g.name, "draw": ds[0] if ds else None, "g": g,
                           "when": f"{D.weekday(ds[0]['draw_date'])} {D.dmy(ds[0]['draw_date'])}" if ds else ""})
         try:  # bảng tin tức thiếu hoặc lỗi không được làm hỏng trang chủ
@@ -268,6 +272,9 @@ async def _game_page(request: Request, g, day: date | None):
     async with request.app.state.pool.connection() as conn:
         recent = await D.game_draws(conn, g.code, limit=30 if g.multi_daily else 20)
         day_draws = await D.game_draws(conn, g.code, day=day) if day else []
+        if g.code in JACKPOT_GAMES:
+            for d in (day_draws if day else recent)[:1]:
+                d["jackpot"] = (await D.jackpots(conn, [d["id"]])).get(d["id"])
         nxt, gap = {}, None
         if not day and g.family == "vietlott":
             try:
@@ -285,6 +292,8 @@ async def _game_page(request: Request, g, day: date | None):
         ky = f"Kỳ {main['draw_seq']:0{g.seq_width}d}, " if main["draw_seq"] else ""
         summary = f"{ky}{D.weekday(main['draw_date']).lower()} {D.dmy(main['draw_date'])}: {D.compact(g, main)}."
         summary = summary[0].upper() + summary[1:]
+        if jackpot := D.jackpot_line(g.code, main.get("jackpot")):
+            summary += f" {jackpot}."
     else:
         summary = ("Chưa có kết quả. Loại xổ số này chưa có nguồn tự động; kết quả được quản trị viên nhập và xác minh."
                    if g.family == "dientoan" else "Chưa có kết quả.")
