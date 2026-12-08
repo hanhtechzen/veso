@@ -37,6 +37,27 @@ def weekday(d: date) -> str:
     return WEEKDAY[d.weekday()]
 
 
+# Trang theo thứ: /xsmb-thu-2 ... /xsmb-chu-nhat (giá trị là date.weekday(): 0 = thứ Hai)
+WEEKDAY_SLUGS = {"thu-2": 0, "thu-3": 1, "thu-4": 2, "thu-5": 3, "thu-6": 4, "thu-7": 5, "chu-nhat": 6}
+WEEKDAY_SLUG_OF = {v: k for k, v in WEEKDAY_SLUGS.items()}
+
+
+async def weekday_days(conn, region: str, wd: int, limit: int = 5) -> list[date]:
+    """Các ngày quay gần nhất của miền rơi vào thứ wd (0 = thứ Hai), mới nhất trước."""
+    rows = await (await conn.execute(
+        """SELECT DISTINCT draw_date FROM lottery_draws WHERE region_code = %s AND current_version IS NOT NULL
+              AND EXTRACT(ISODOW FROM draw_date) = %s ORDER BY draw_date DESC LIMIT %s""", (region, wd + 1, limit))).fetchall()
+    days = [r["draw_date"] for r in rows if r["draw_date"].weekday() == wd]
+    return sorted(days, reverse=True)[:limit]
+
+
+async def days_draws(conn, region: str, days: list[date]) -> list[dict]:
+    """Kết quả của miền trong các ngày cho trước, mới nhất trước."""
+    if not days:
+        return []
+    return await _draws(conn, "d.region_code = %s AND d.draw_date = ANY(%s)", (region, list(days)), order="d.draw_date DESC, p.name")
+
+
 async def _draws(conn, where: str, args: tuple, limit: int | None = None, order: str = "d.draw_date DESC, p.name") -> list[dict]:
     """Các kỳ đã công bố kèm kết quả, gom theo kỳ."""
     sql = f"""SELECT d.id, d.region_code, d.province_code, d.draw_date, d.draw_seq, d.current_version, p.name AS pname, p.game
@@ -240,6 +261,11 @@ async def sitemap_sections(conn, stats_games: tuple[str, ...] = ()) -> dict[str,
             for n in (30, 60, 90):
                 pages.append((f"/so-ket-qua-{slug}-{n}-ngay", days[0]))
             out[slug] = [(f"/{slug}-{slug_date(d)}", d) for d in days]
+            last_by_wd: dict[int, date] = {}
+            for d in days:  # days mới nhất trước: lần gặp đầu tiên là ngày gần nhất của thứ đó
+                last_by_wd.setdefault(d.weekday(), d)
+            for wd in sorted(last_by_wd):
+                pages.append((f"/{slug}-{WEEKDAY_SLUG_OF[wd]}", last_by_wd[wd]))
         if region != "mb":
             for p in await provinces_of(conn, region):
                 last = latest_by_prov.get(p["code"])
@@ -301,18 +327,39 @@ async def news_by_slug(conn, slug: str) -> dict | None:
         f"SELECT {NEWS_COLS} FROM news_articles WHERE NOT hidden AND kind = 'auto' AND slug = %s LIMIT 1", (slug,))).fetchone()
 
 
+# Bài tự sinh chỉ nhắc lại kết quả (giải ĐB, giải nhất) của một ngày hoặc một kỳ: trùng nội dung với trang kết quả,
+# nên đường dẫn /tin-tuc/<slug> chuyển hẳn (301) về trang kết quả và không đưa vào sitemap.
+NEWS_REDIRECT_TOPICS = ("region_day", "vietlott_draw")
+
+
+def news_target(a: dict) -> str | None:
+    """Trang kết quả thay cho bài tin chỉ nhắc lại kết quả; None nếu bài có nội dung riêng (thống kê tuần, báo chí)."""
+    if a.get("kind") != "auto" or a.get("topic") not in NEWS_REDIRECT_TOPICS:
+        return None
+    body = a.get("body") if isinstance(a.get("body"), dict) else {}
+    link = body.get("day_link") or body.get("link")
+    return link if isinstance(link, str) and link.startswith("/") and not link.startswith("//") else None
+
+
+def news_href(a: dict) -> str | None:
+    """Đường dẫn trong site của một bài (None với tin báo ngoài hoặc bài không có slug)."""
+    return news_target(a) or (f"/tin-tuc/{a['slug']}" if a.get("kind") == "auto" and a.get("slug") else None)
+
+
 async def news_sitemap_entries(conn) -> list[tuple[str, date | None]]:
+    """Trang /tin-tuc và các bài có nội dung riêng. lastmod là ngày đăng: bài tự sinh không sửa nội dung sau khi đăng,
+    nên dùng updated_at (bị đổi khi chạy lại bộ sinh bài) sẽ báo sai cho Google là hàng trăm bài cùng đổi một ngày."""
     out: list[tuple[str, date | None]] = []
     latest = await (await conn.execute("SELECT max(published_at) AS d FROM news_articles WHERE NOT hidden")).fetchone()
     d = latest.get("d") if latest else None
     out.append(("/tin-tuc", d.date() if isinstance(d, datetime) else d))
     rows = await (await conn.execute(
-        "SELECT slug, published_at, updated_at FROM news_articles WHERE NOT hidden AND kind = 'auto' AND slug IS NOT NULL "
-        "ORDER BY published_at DESC LIMIT 5000")).fetchall()
+        "SELECT slug, topic, published_at FROM news_articles WHERE NOT hidden AND kind = 'auto' AND slug IS NOT NULL "
+        "AND NOT (topic = ANY(%s)) ORDER BY published_at DESC LIMIT 5000", (list(NEWS_REDIRECT_TOPICS),))).fetchall()
     for r in rows:
-        if not r.get("slug"):
+        if not r.get("slug") or r.get("topic") in NEWS_REDIRECT_TOPICS:
             continue
-        t = r.get("updated_at") or r.get("published_at")
+        t = r.get("published_at")
         out.append((f"/tin-tuc/{r['slug']}", t.date() if isinstance(t, datetime) else None))
     return out
 

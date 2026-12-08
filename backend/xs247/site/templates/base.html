@@ -70,6 +70,12 @@
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 document.addEventListener('change', e => { if (e.target.matches('form.jump input[type=date]')) e.target.form.requestSubmit(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-print]')) window.print(); });
+(() => { // nút dò vé nổi: ẩn khi cuộn xuống (đang đọc số), hiện lại khi cuộn lên hoặc ở đầu trang
+  const f = document.querySelector('.fab-dv'); if (!f) return;
+  let y = scrollY, t = 0;
+  addEventListener('scroll', () => { if (t) return; t = requestAnimationFrame(() => { t = 0;
+    const n = scrollY; if (Math.abs(n - y) > 8) { f.classList.toggle('fab-off', n > y && n > 120); y = n; } }); }, {passive: true});
+})();
 </script>
 </body>
 </html>

@@ -134,6 +134,15 @@ async def me(user: dict = Depends(session_user)):
     return {"user": public_user(user)}
 
 
+@router.get("/whoami")
+async def whoami(request: Request, response: Response):
+    """Cho trang công khai biết khách có phải quản trị viên không; luôn 200 (user: null khi chưa đăng nhập)
+    để trình duyệt của khách không ghi lỗi 401 như /me. Chỉ đọc, không cần CSRF."""
+    response.headers["Cache-Control"] = "private, no-store"
+    user = await current_user(request)
+    return {"user": {"role": user["role"], "display_name": user["display_name"]} if user else None}
+
+
 class PasswordIn(BaseModel):
     current_password: str
     new_password: str

@@ -141,13 +141,26 @@ async def home(request: Request):
     site = s.site_url.rstrip("/")
     digits = "".join(ch for ch in s.contact_phone if ch.isdigit())
     intl = "+84" + digits[1:] if digits.startswith("0") else ("+" + digits if digits else "")
-    org = {"@type": "WebSite", "name": s.site_name, "url": site + "/", "inLanguage": "vi-VN"}
+    org = {"@type": "WebSite", "name": s.site_name, "url": site + "/", "inLanguage": "vi-VN",
+           "potentialAction": {"@type": "SearchAction",
+                               "target": {"@type": "EntryPoint", "urlTemplate": site + "/tim-kiem?q={search_term_string}"},
+                               "query-input": "required name=search_term_string"}}
+    contact = {"@type": "ContactPoint", "contactType": "customer support", "areaServed": "VN", "availableLanguage": "vi"}
+    if intl:
+        contact["telephone"] = intl
+    if s.contact_email:
+        contact["email"] = s.contact_email
     organization = {"@type": "Organization", "name": s.site_name, "url": site, "logo": site + "/icons/icon-512.png",
-                    "contactPoint": {"@type": "ContactPoint", "telephone": intl, "email": s.contact_email,
-                                     "contactType": "customer support", "areaServed": "VN", "availableLanguage": "vi"}}
+                    "contactPoint": contact}
+    same_as = [u.strip() for u in s.social_urls.split(",") if u.strip().startswith("https://")]
+    if s.facebook_page_id and not any("facebook.com" in u for u in same_as):
+        same_as.append(f"https://www.facebook.com/{s.facebook_page_id}")
+    if same_as:
+        organization["sameAs"] = same_as
     return _render(request, "home.html", title="Kết quả xổ số hôm nay XSMB, XSMN, XSMT, Vietlott | XS247",
                    description="Kết quả xổ số miền Bắc, miền Nam, miền Trung, Vietlott Power 6/55, Mega 6/45 hôm nay, đối chiếu nhiều nguồn; thống kê lô gan, sổ kết quả và phân tích số liệu minh bạch.",
-                   crumbs=[("/", "Trang chủ")], extra_ld=[org, organization], sections=sections, games=games, news=news)
+                   crumbs=[("/", "Trang chủ")], extra_ld=[org, organization], sections=sections, games=games, news=news,
+                   weekday_slugs=[(ws, D.WEEKDAY[wd]) for ws, wd in D.WEEKDAY_SLUGS.items()])
 
 
 # ---------------- kết quả theo miền và ngày ----------------
@@ -165,6 +178,8 @@ async def _region_day(request: Request, region: str, day: date | None, is_latest
                            message=msg, heading=f"{slug.upper()}: kết quả xổ số {name}", max_age=60)
         draws = await D.day_draws(conn, region, day)
         prev, nxt = await D.neighbour_days(conn, region, day)
+        # Trang /xsmb (mới nhất) kèm tóm tắt các ngày trước để không trùng nội dung với trang /xsmb-dd-mm-yyyy
+        recent = _recent_days(await D.region_draws(conn, region, 8 if region == "mb" else 40), day) if is_latest and draws else []
     if not draws:
         return _not_found(request, f"Không có kết quả xổ số {D.REGION_NAMES[region]} ngày {D.dmy(day)}. Có thể ngày này không quay hoặc chưa có kết quả.")
     code = slug.upper()
@@ -172,7 +187,12 @@ async def _region_day(request: Request, region: str, day: date | None, is_latest
     title = (f"{code} hôm nay {D.dmy(day)}, kết quả xổ số {D.REGION_NAMES[region]}" if is_latest
              else f"{code} {D.dmy(day)}, kết quả xổ số {D.REGION_NAMES[region]} {D.weekday(day)}") + " | XS247"
     provs = ", ".join(d["pname"] for d in draws) if region != "mb" else ""
-    desc = f"Kết quả {code} {D.weekday(day)} ngày {D.dmy(day)}" + (f" ({provs})" if provs else "") + ": đầy đủ giải đặc biệt đến giải " + ("bảy" if region == "mb" else "tám") + ", bảng lô tô đầu đuôi, in bảng dò vé."
+    last_prize = "bảy" if region == "mb" else "tám"
+    if is_latest:
+        desc = (f"{code} hôm nay: kết quả xổ số {D.REGION_NAMES[region]} mới nhất {D.weekday(day)} {D.dmy(day)}"
+                + (f" ({provs})" if provs else "") + f", cập nhật trực tiếp từ {DRAW_TIME[region]}; kèm giải đặc biệt các ngày trước và lô tô đầu đuôi.")
+    else:
+        desc = f"Kết quả {code} {D.weekday(day)} ngày {D.dmy(day)}" + (f" ({provs})" if provs else "") + f": đầy đủ giải đặc biệt đến giải {last_prize}, bảng lô tô đầu đuôi, in bảng dò vé."
     crumbs = [("/", "Trang chủ"), (f"/{slug}", f"Xổ số {D.REGION_NAMES[region]}")] + ([] if is_latest else [(f"/{slug}-{D.slug_date(day)}", D.dmy(day))])
     old = (date.today() - day).days > 2
     site = request.app.state.settings.site_url.rstrip("/")
@@ -183,7 +203,59 @@ async def _region_day(request: Request, region: str, day: date | None, is_latest
                    iso=day.isoformat(), prev=prev, next=nxt,
                    prev_url=f"/{slug}-{D.slug_date(prev)}" if prev else None, prev_label=D.dmy(prev) if prev else "",
                    next_url=f"/{slug}-{D.slug_date(nxt)}" if nxt else None, next_label=D.dmy(nxt) if nxt else "",
-                   max_age=86400 if old else 60)
+                   recent=recent, wd_url=f"/{slug}-{D.WEEKDAY_SLUG_OF[day.weekday()]}", wd_label=D.weekday(day),
+                   weekdays=_weekday_links(slug), max_age=86400 if old else 60)
+
+
+DRAW_TIME = {"mb": "18:15", "mn": "16:15", "mt": "17:15"}
+
+
+def _recent_days(draws: list[dict], exclude: date, n: int = 7) -> list[dict]:
+    """[{day, url, label, items: [(tên đài, giải ĐB)]}] cho n ngày gần nhất trước ngày exclude."""
+    by: "OrderedDict[date, list[tuple[str, str]]]" = OrderedDict()
+    for d in draws:
+        if d["draw_date"] >= exclude:
+            continue
+        by.setdefault(d["draw_date"], []).append((d["pname"], (d["prizes"].get("db") or ["?"])[0]))
+    slug = D.REGION_SLUG.get(draws[0]["region_code"], "") if draws else ""
+    return [{"day": k, "url": f"/{slug}-{D.slug_date(k)}", "label": f"{D.weekday(k)} {D.dmy(k)}", "dbs": v}
+            for k, v in list(by.items())[:n]]
+
+
+def _weekday_links(slug: str) -> list[tuple[str, str]]:
+    return [(f"/{slug}-{ws}", D.WEEKDAY[wd]) for ws, wd in D.WEEKDAY_SLUGS.items()]
+
+
+async def _region_weekday(request: Request, region: str, wd: int):
+    slug, code, name = D.REGION_SLUG[region], D.REGION_SLUG[region].upper(), D.REGION_NAMES[region]
+    wname = D.WEEKDAY[wd]
+    async with request.app.state.pool.connection() as conn:
+        days = await D.weekday_days(conn, region, wd, 5)
+        draws = await D.days_draws(conn, region, days)
+    if not draws:
+        return _not_found(request, f"Chưa có kết quả xổ số {name} vào {wname.lower()}.")
+    by_day: "OrderedDict[date, list[dict]]" = OrderedDict()
+    for d in draws:
+        by_day.setdefault(d["draw_date"], []).append(d)
+    counts: dict[int, int] = {}
+    for d in draws:
+        for n in d["loto"]:
+            counts[n] = counts.get(n, 0) + 1
+    top = sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:5]
+    provs = sorted({d["pname"] for d in draws}) if region != "mb" else []
+    first, last = min(by_day), max(by_day)
+    summary = (f"{wname} hằng tuần xổ số {name} quay lúc {DRAW_TIME[region]}" + (f", gồm các đài {', '.join(provs)}" if provs else "")
+               + f". Dưới đây là kết quả {len(by_day)} {wname.lower()} gần nhất, từ {D.dmy(first)} đến {D.dmy(last)}.")
+    if top:
+        summary += " Lô về nhiều nhất trong các kỳ này: " + ", ".join(f"{n:02d} ({c} lần)" for n, c in top) + "."
+    days_out = [{"day": k, "label": f"{wname} {D.dmy(k)}", "url": f"/{slug}-{D.slug_date(k)}", "draws": v} for k, v in by_day.items()]
+    path = f"/{slug}-{D.WEEKDAY_SLUG_OF[wd]}"
+    return _render(request, "weekday.html", title=f"{code} {wname}: kết quả xổ số {name} {wname.lower()} hằng tuần | XS247",
+                   description=f"Kết quả {code} {wname.lower()} các tuần gần đây (mới nhất {D.dmy(last)})"
+                               + (f": {', '.join(provs)}" if provs else "") + "; đầy đủ các giải, lô về nhiều nhất theo thứ.",
+                   crumbs=[("/", "Trang chủ"), (f"/{slug}", f"Xổ số {name}"), (path, f"{code} {wname}")],
+                   active=region, region=region, slug=slug, region_name=name, h1=f"{code} {wname}: kết quả xổ số {name} các {wname.lower()} gần đây",
+                   summary=summary, days=days_out, display=D.DISPLAY[region], weekdays=_weekday_links(slug), wd_path=path, max_age=300)
 
 
 for _r, _slug in D.REGION_SLUG.items():
@@ -192,6 +264,8 @@ for _r, _slug in D.REGION_SLUG.items():
             return await _region_day(request, region, None, True)
 
         async def by_day(request: Request, ds: str):
+            if ds in D.WEEKDAY_SLUGS:
+                return await _region_weekday(request, region, D.WEEKDAY_SLUGS[ds])
             day = D.parse_slug_date(ds)
             if not day:
                 return _not_found(request, "Ngày không hợp lệ. Đường dẫn có dạng /" + slug + "-29-10-2026.")
@@ -312,6 +386,8 @@ for _g in GAMES.values():
             return await _game_page(request, g, None)
 
         async def by_day(request: Request, ds: str):
+            if ds in D.WEEKDAY_SLUGS:
+                return await _region_weekday(request, region, D.WEEKDAY_SLUGS[ds])
             day = D.parse_slug_date(ds)
             return await _game_page(request, g, day) if day else _not_found(request, "Ngày không hợp lệ.")
         router.add_api_route(f"/{g.slug}", latest, response_class=HTMLResponse, include_in_schema=False)
@@ -573,15 +649,29 @@ async def sitemap_section(request: Request, name: str):
 
 
 @router.get("/nav.js")
-async def nav_js():
+async def nav_js(request: Request):
     """Menu dùng chung cho các trang tĩnh (Thống kê, Chơi thử, Dò vé, Trực tiếp, Công cụ), sinh từ cùng NAV/SUBNAV
     với trang máy chủ để menu ở mọi trang luôn giống nhau. Trang tĩnh đặt
     <header class="top" id="lvHeader" data-section="tk" data-sub="tq"></header><script src="/nav.js"></script>;
     các phần tử con có data-keep (ví dụ nút của trang Trực tiếp) được giữ lại trong thanh đầu trang."""
-    data = json.dumps({"nav": NAV, "sub": SUBNAV, "hot": sorted(NAV_HOT)}, ensure_ascii=False).replace("</", r"<\/")
+    st = request.app.state.settings
+    tel = "".join(ch for ch in st.contact_phone if ch.isdigit() or ch == "+")
+    data = json.dumps({"nav": NAV, "sub": SUBNAV, "hot": sorted(NAV_HOT), "foot": FOOT_COLS,
+                       "phone": st.contact_phone, "tel": tel, "email": st.contact_email}, ensure_ascii=False).replace("</", r"<\/")
     js = NAV_JS.replace("__DATA__", data)
     return Response(js, media_type="text/javascript; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
+
+# Chân trang của các trang tĩnh (giống chân trang base.html), nav.js tự chèn khi trang chưa có <footer>
+FOOT_COLS = [
+    ("Kết quả", [("/xsmb", "Xổ số miền Bắc"), ("/xsmn", "Xổ số miền Nam"), ("/xsmt", "Xổ số miền Trung"),
+                 ("/vietlott-power-655", "Power 6/55"), ("/vietlott-mega-645", "Mega 6/45")]),
+    ("Sổ kết quả", [("/so-ket-qua-xsmb-30-ngay", "XSMB 30 ngày"), ("/so-ket-qua-xsmn-30-ngay", "XSMN 30 ngày"),
+                    ("/so-ket-qua-xsmt-30-ngay", "XSMT 30 ngày")]),
+    ("Thống kê", [("/thong-ke-xsmb", "Lô gan miền Bắc"), ("/thong-ke-xsmn", "Lô gan miền Nam"), ("/thong-ke-xsmt", "Lô gan miền Trung")]),
+    ("Tiện ích", [("/do-ve-anh.html", "Dò vé bằng ảnh"), ("/cong-cu/#kq", "Máy thời gian"), ("/thong-ke-phan-tich.html", "Tổng quan thống kê"),
+                  ("/live.html", "Tường thuật trực tiếp"), ("/tin-tuc", "Tin tức"), ("/lien-he", "Liên hệ")]),
+]
 
 NAV_JS = r"""(function () {
   var D = __DATA__, h = document.getElementById('lvHeader'); if (!h) return;
@@ -601,14 +691,31 @@ NAV_JS = r"""(function () {
     '<input id="q" name="q" placeholder="Tìm: xsmn 26/10, lô 27, power kỳ 1417…" autocomplete="off"></form>' +
     '<a class="acct" id="acct" href="/dang-nhap">Đăng nhập</a><nav class="main" aria-label="Mục chính">' + main + '</nav></div>' + subHtml;
   var inner = h.querySelector('.in'); keep.forEach(function (k) { inner.appendChild(k); });
+  var addFoot = function () {
+    if (document.querySelector('footer') || !document.body) return;
+    var f = document.createElement('footer'); f.className = 'foot lv-foot';
+    f.innerHTML = '<div class="cols4">' + D.foot.map(function (c) {
+      return '<div><b>' + esc(c[0]) + '</b>' + c[1].map(function (l) { return '<a href="' + esc(l[0]) + '">' + esc(l[1]) + '</a>'; }).join('') + '</div>';
+    }).join('') + '</div>' + ((D.phone || D.email) ? '<p class="note">Liên hệ: ' + (D.phone ? '<a href="tel:' + esc(D.tel) + '">' + esc(D.phone) + '</a>' : '')
+      + (D.phone && D.email ? ' · ' : '') + (D.email ? '<a href="mailto:' + esc(D.email) + '">' + esc(D.email) + '</a>' : '') + '</p>' : '')
+      + '<p class="note">XS247 là trang tra cứu và thống kê; không bán vé, không nhận đặt cược. Mỗi kỳ quay là ngẫu nhiên; không phương pháp nào đoán trước được kết quả. Hãy chơi trong mức chi tiêu đã định.</p>';
+    document.body.appendChild(f);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addFoot); else addFoot();
 })();
 """
+
+
+# API dữ liệu công khai (/v1/...) để Google tải được khi dựng các trang tĩnh (thống kê, dò vé, chơi thử, trực tiếp);
+# Caddy gắn X-Robots-Tag: noindex cho /v1/* nên JSON không bị lập chỉ mục. Chỉ chặn phần riêng tư, ghi dữ liệu, luồng trực tiếp.
+ROBOTS_DISALLOW = ("/v1/admin/", "/v1/auth/", "/v1/user/", "/v1/play/", "/v1/ai/", "/v1/t$", "/v1/live/stream",
+                   "/v1/check-ticket", "/v1/contact", "/admin.html", "/chon-ngay", "/tim-kiem")
 
 
 @router.get("/robots.txt")
 async def robots(request: Request):
     site = request.app.state.settings.site_url.rstrip("/")
-    txt = "User-agent: *\nAllow: /\nDisallow: /v1/\nDisallow: /admin.html\nDisallow: /chon-ngay\n\nSitemap: " + site + "/sitemap.xml\n"
+    txt = "User-agent: *\nAllow: /\n" + "".join(f"Disallow: {p}\n" for p in ROBOTS_DISALLOW) + "\nSitemap: " + site + "/sitemap.xml\n"
     return PlainTextResponse(txt, headers={"Cache-Control": "public, max-age=86400"})
 
 
@@ -894,7 +1001,7 @@ def _iso(t) -> str:
     return t.isoformat() if isinstance(t, date) else ""
 
 
-templates.env.globals.update(news_time=_news_time, news_topic_label=D.NEWS_TOPIC_LABEL)
+templates.env.globals.update(news_time=_news_time, news_topic_label=D.NEWS_TOPIC_LABEL, news_href=D.news_href)
 
 
 @router.get("/tin-tuc", response_class=HTMLResponse)
@@ -922,6 +1029,9 @@ async def news_article(request: Request, slug: str):
         a = await D.news_by_slug(conn, slug)
         if not a:
             return _not_found(request, "Không tìm thấy bài viết này. Bài có thể đã được gỡ.")
+        target = D.news_target(a)
+        if target:  # bài chỉ nhắc lại kết quả: chuyển hẳn về trang kết quả đầy đủ
+            return RedirectResponse(target, status_code=301, headers={"Cache-Control": "public, max-age=86400"})
         try:
             related, _t = await D.news_list(conn, 6, 0)
         except Exception:

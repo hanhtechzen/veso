@@ -12,10 +12,22 @@
 </div>
 {{ result_table(region, draws, display, short) }}
 <div class="card">{{ loto_table(draws) }}</div>
+{% if recent %}
+<section class="card">
+  <h2>{{ slug|upper }} các ngày trước</h2>
+  <div class="tablewrap"><table class="recent-db">
+    <thead><tr><th scope="col">Ngày</th><th scope="col">Giải đặc biệt</th></tr></thead>
+    <tbody>{% for r in recent %}<tr><th scope="row"><a href="{{ r.url }}">{{ r.label }}</a></th>
+      <td>{% for pname, db in r.dbs %}{% if region != 'mb' %}{{ pname }}: {% endif %}<b>{{ db }}</b>{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="more"><a href="/so-ket-qua-{{ slug }}-30-ngay">Sổ kết quả {{ region_name }} 30 ngày →</a></p>
+</section>
+{% endif %}
 <div class="grid2 print-hide">
   <section class="card"><h2>Xem thêm</h2>
     <ul class="links">
       {% if region != 'mb' %}{% for d in draws %}<li><a href="/xs-{{ d.province_code }}">Xổ số {{ d.pname }} các kỳ trước</a></li>{% endfor %}{% endif %}
+      <li><a href="{{ wd_url }}">{{ slug|upper }} {{ wd_label }} các tuần trước</a></li>
       <li><a href="/so-ket-qua-{{ slug }}-30-ngay">Sổ kết quả {{ region_name }} 30 ngày</a></li>
       <li><a href="/thong-ke-{{ slug }}">Thống kê lô gan, tần suất {{ region_name }}</a></li>
       <li><a href="/cong-cu/#kq">Dò vé số theo ngày</a></li>
@@ -23,4 +35,6 @@
   <section class="card"><h2>Dò vé số</h2><p class="hint">Nhập số trên vé để biết trúng giải nào, đài nào, bao nhiêu tiền.</p>
     <p><a class="btn" href="/do-ve-anh.html">Mở công cụ dò vé</a></p></section>
 </div>
+<nav class="card wd-links print-hide" aria-label="{{ slug|upper }} theo thứ"><h2>{{ slug|upper }} theo thứ</h2>
+  <p>{% for href, label in weekdays %}<a href="{{ href }}">{{ label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></nav>
 {% endblock %}

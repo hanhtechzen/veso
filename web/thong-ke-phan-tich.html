@@ -209,10 +209,9 @@ div.lt .lt-n{width:32px!important;height:32px!important}
     <div class="row" style="margin-bottom:10px"><div><label for="cmodel">Mô hình</label><select id="cmodel"><option value="logreg">Học máy: hồi quy logistic</option><option value="dist">Phân phối lịch sử</option></select></div></div>
     <div id="cal"></div><p class="meta" id="calNote"></p>
   </div>
-  <div class="card" id="aiCard">
+  <div class="card" id="aiCard" hidden>
     <h2>Trợ lý AI</h2>
-    <div id="aiOff" class="notice" hidden>Tính năng AI chưa được bật trên máy chủ này (cần ANTHROPIC_API_KEY).</div>
-    <div id="aiOn" hidden>
+    <div id="aiOn">
       <p class="lead">Hỏi về số liệu thật của hệ thống, ví dụ "lô nào lâu chưa về nhất?" hay "mô hình nào đang chạy tốt nhất?".</p>
       <div class="row"><div style="flex:1;min-width:240px"><label for="q2">Câu hỏi</label><input id="q2" style="width:100%" maxlength="500" placeholder="Lô nào về nhiều nhất 30 kỳ gần đây?"></div>
         <button class="btn" id="ask">Hỏi</button></div>
@@ -435,11 +434,16 @@ loadQuick('mb'); loadMine();
   try { PROVS = (await get('/v1/provinces')).items; } catch (e) {}
   try { (await get('/v1/models')).items.forEach(m => MODELNAMES[m.id] = m.name); } catch (e) {}
   fillProv(); reload();
-  try { const s = await get('/v1/ai/status'); $('#aiOn').hidden = !s.enabled; $('#aiOff').hidden = s.enabled; } catch (e) { $('#aiOff').hidden = false; }
-  // Mục tạo bộ số chỉ dành cho quản trị viên (máy chủ cũng chặn /v1/ai/pick với người khác)
+  // Khối Trợ lý AI chỉ hiện khi máy chủ đã bật AI (không để lộ thông báo cấu hình cho khách)
+  let ai = false;
+  try { ai = !!(await get('/v1/ai/status')).enabled; } catch (e) {}
+  $('#aiCard').hidden = !ai;
+  if (!ai) return;
+  // Mục tạo bộ số chỉ dành cho quản trị viên (máy chủ cũng chặn /v1/ai/pick với người khác).
+  // /v1/auth/whoami luôn trả 200 (user: null với khách) nên không sinh lỗi 401 trong console.
   try {
-    const r = await fetch('/v1/auth/me', {credentials: 'same-origin'});
-    if (r.ok) { const d = await r.json(); if (d && d.user && d.user.role === 'admin') $('#pickWrap').hidden = false; }
+    const d = await get('/v1/auth/whoami');
+    if (d && d.user && d.user.role === 'admin') $('#pickWrap').hidden = false;
   } catch (e) {}
 })();
 </script>

@@ -10,7 +10,7 @@
   {% for n in items %}
   <li class="card news-item">
     <div class="news-meta"><span class="news-pill t-{{ n.topic }}">{{ news_topic_label.get(n.topic, 'Tin') }}</span> <time datetime="{{ n.published_at.isoformat() if n.published_at else '' }}">{{ news_time(n.published_at) }}</time></div>
-    <h2>{% if n.kind == 'external' and n.source_url %}<a href="{{ n.source_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ n.title }}</a>{% elif n.slug %}<a href="/tin-tuc/{{ n.slug }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</h2>
+    <h2>{% if n.kind == 'external' and n.source_url %}<a href="{{ n.source_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ n.title }}</a>{% elif news_href(n) %}<a href="{{ news_href(n) }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</h2>
     {% if n.summary %}<p>{{ n.summary }}</p>{% endif %}
     {% if n.kind == 'external' and n.source_name %}<p class="hint">Theo {{ n.source_name }}</p>{% endif %}
   </li>

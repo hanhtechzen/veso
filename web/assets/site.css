@@ -448,3 +448,19 @@ table.kq-n2 tr.g-g6 .ng,table.kq-n3 .ng,table.kq-n4 .ng{display:block}
 @container (min-width:800px){table.kq-n4 tr.g-g6 .ng{display:grid}}
 /* Kẻ dọc giữa các đài để số của đài cạnh nhau không lẫn */
 table.kq tbody td+td,table.kq thead th+th{border-left:1px solid var(--line)}
+
+/* Trang chủ: trên điện thoại bảng kết quả lên đầu, khối dò vé xuống sau */
+.home-flow{display:flex;flex-direction:column}
+.home-flow>.grid2{order:2}.home-flow>.dv-hero{order:1}
+@media (max-width:700px){.home-flow>.grid2{order:1}.home-flow>.dv-hero{order:2}}
+.chip-links{display:flex;flex-wrap:wrap;gap:6px 8px}
+.chip-links a{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);text-decoration:none;font-weight:600;font-size:.92rem}
+/* Nút dò vé nổi: gọn hơn và ẩn khi đang cuộn xuống để không che số */
+@media (max-width:700px){.fab-dv{padding:10px 14px;font-size:.92rem;transition:transform .2s ease,opacity .2s ease}.fab-dv.fab-off{transform:translateY(140%);opacity:0;pointer-events:none}}
+/* Giải đặc biệt các ngày trước, trang theo thứ */
+table.recent-db{width:100%;border-collapse:collapse}
+table.recent-db th,table.recent-db td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.recent-db td b{font-family:Arial,"Helvetica Neue",Helvetica,"Liberation Sans",Roboto,sans-serif;font-size:1.15rem;color:#D7263D;letter-spacing:.02em}
+.wd-links p{margin:0;line-height:2}
+.wd-day{margin:18px 0}.wd-day h2{font-size:1.15rem;margin:0 0 8px}
+@media (prefers-color-scheme:dark){table.recent-db td b{color:#FF6B6B}}
