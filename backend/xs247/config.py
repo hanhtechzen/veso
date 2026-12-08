@@ -52,6 +52,8 @@ class Settings(BaseSettings):
 
     # Tự động đăng kết quả từng đài lên Facebook Page (có thể cấu hình ở đây hoặc trong Quản trị -> Facebook Page)
     facebook_enabled: bool = False
+    # Trang mạng xã hội chính thức (Facebook, YouTube, TikTok...), cách nhau bằng dấu phẩy: đưa vào sameAs của Organization
+    social_urls: str = ""
     facebook_page_id: str = ""
     facebook_page_access_token: str = ""
     facebook_regions: str = "mb,mn,mt,vl,mega"

@@ -604,12 +604,47 @@ async def test_news_list_page_two_is_noindex():
 
 
 async def test_news_detail_renders_title_and_newsarticle_jsonld():
-    from xs247.news.articles import region_day_article
-    a = region_day_article("mb", date(2026, 11, 10), [_mb_draw()])
-    row = _art(5, slug=a["slug"], title=a["title"], summary=a["summary"], body=a["body"], dedupe_key=a["dedupe_key"])
+    from xs247.news.articles import weekly_article
+    a = weekly_article("mb", date(2026, 11, 9), [_mb_draw()])
+    row = _art(5, topic="weekly_stats", slug=a["slug"], title=a["title"], summary=a["summary"], body=a["body"],
+               dedupe_key=a["dedupe_key"])
     r = await _get(_site_app([row]), "/tin-tuc/" + a["slug"])
     assert r.status_code == 200, r.text[:300]
     assert a["title"] in r.text and "NewsArticle" in r.text
+
+
+async def test_result_only_articles_redirect_301_to_result_page():
+    """Bài chỉ nhắc lại giải ĐB/giải nhất trùng nội dung trang kết quả: chuyển hẳn về trang kết quả."""
+    from xs247.news.articles import region_day_article, vietlott_article
+    a = region_day_article("mb", date(2026, 11, 10), [_mb_draw()])
+    row = _art(5, slug=a["slug"], title=a["title"], summary=a["summary"], body=a["body"], dedupe_key=a["dedupe_key"])
+    r = await _get(_site_app([row]), "/tin-tuc/" + a["slug"])
+    assert r.status_code == 301 and r.headers["location"] == "/xsmb-10-11-2026"
+    vd = {"id": "vl-power655-2026-11-10", "draw_date": date(2026, 11, 10), "draw_seq": 1420,
+          "prizes": {"main": ["01", "02", "03", "04", "05", "06"], "special": ["07"]}}
+    v = vietlott_article("power655", vd)
+    vrow = _art(6, topic="vietlott_draw", slug=v["slug"], title=v["title"], body=v["body"], dedupe_key=v["dedupe_key"])
+    r = await _get(_site_app([vrow]), "/tin-tuc/" + v["slug"])
+    assert r.status_code == 301 and r.headers["location"] == "/vietlott-power-655-10-11-2026"
+
+
+async def test_news_list_links_result_only_articles_straight_to_result_page():
+    from xs247.news.articles import region_day_article
+    a = region_day_article("mb", date(2026, 11, 10), [_mb_draw()])
+    row = _art(5, slug=a["slug"], title=a["title"], summary=a["summary"], body=a["body"], dedupe_key=a["dedupe_key"])
+    h = (await _get(_site_app([row]), "/tin-tuc")).text
+    assert 'href="/xsmb-10-11-2026"' in h and f'href="/tin-tuc/{a["slug"]}"' not in h
+
+
+async def test_news_sitemap_skips_result_only_articles_and_uses_publish_date():
+    from xs247.news.articles import region_day_article
+    a = region_day_article("mb", date(2026, 11, 10), [_mb_draw()])
+    day = _art(5, slug=a["slug"], body=a["body"], dedupe_key=a["dedupe_key"])
+    week = _art(6, topic="weekly_stats", slug="thong-ke-tuan-xsmb-09-11-2026",
+                updated_at=datetime(2026, 12, 7, 9, 0, tzinfo=VN_TZ))  # chạy lại bộ sinh bài: updated_at đổi
+    xml = (await _get(_site_app([day, week]), "/sitemap-tin-tuc.xml")).text
+    assert a["slug"] not in xml
+    assert "/tin-tuc/thong-ke-tuan-xsmb-09-11-2026</loc><lastmod>2026-11-01</lastmod>" in xml
 
 
 async def test_news_detail_unknown_slug_is_404_html():

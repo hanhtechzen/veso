@@ -2,6 +2,8 @@
 {% block content %}
 <h1>Kết quả xổ số hôm nay: miền Bắc, miền Nam, miền Trung và Vietlott</h1>
 <p class="lead">Kết quả được đối chiếu từ nhiều nguồn trước khi công bố, kèm thống kê lô gan, sổ kết quả và phân tích số liệu minh bạch.</p>
+{# Trên điện thoại bảng kết quả lên trước, khối dò vé xuống sau (CSS order trong .home-flow) #}
+<div class="home-flow">
 <section class="dv-hero" aria-labelledby="dvTitle">
   <div class="dv-head">
     <h2 id="dvTitle">Dò vé số ngay</h2>
@@ -93,13 +95,18 @@
     <p class="more"><a href="/{{ g.slug }}">Các kỳ trước</a> · <a href="/do-ve-anh.html">Dò vé</a></p>
   </section>
 {% endfor %}
-  <section class="card"><h2><a href="/vietlott">Các trò chơi Vietlott khác</a></h2><p>Lotto 5/35, Max 3D, Max 3D Pro, Keno, Bingo18.</p><h2 style="margin-top:14px"><a href="/xs-dien-toan">Xổ số điện toán</a></h2><p>1*2*3, Thần Tài 4, 6x36.</p></section>
+  <section class="card"><h2><a href="/vietlott">Các trò chơi Vietlott khác</a></h2>
+    <p class="chip-links"><a href="/vietlott-lotto-535">Lotto 5/35</a><a href="/vietlott-max-3d">Max 3D</a><a href="/vietlott-max-3d-pro">Max 3D Pro</a><a href="/vietlott-keno">Keno</a><a href="/vietlott-bingo18">Bingo18</a></p>
+    <h2 style="margin-top:14px"><a href="/xs-dien-toan">Xổ số điện toán</a></h2><p class="chip-links"><a href="/xs-dien-toan-123">1*2*3</a><a href="/xs-than-tai-4">Thần Tài 4</a><a href="/xs-dien-toan-6x36">6x36</a></p>
+    <h2 style="margin-top:14px">Kết quả theo thứ</h2>
+    <p class="chip-links">{% for ws, wd in weekday_slugs %}<a href="/xsmb-{{ ws }}">XSMB {{ wd }}</a>{% endfor %}</p></section>
+</div>
 </div>
 {% if news %}
 <section class="card">
   <h2>Tin mới</h2>
   <ul class="links news-mini">
-    {% for n in news %}<li>{% if n.kind == 'external' and n.source_url %}<a href="{{ n.source_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ n.title }}</a>{% elif n.slug %}<a href="/tin-tuc/{{ n.slug }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %} <span class="hint">{{ news_time(n.published_at) }}</span></li>{% endfor %}
+    {% for n in news %}<li>{% if n.kind == 'external' and n.source_url %}<a href="{{ n.source_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ n.title }}</a>{% elif news_href(n) %}<a href="{{ news_href(n) }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %} <span class="hint">{{ news_time(n.published_at) }}</span></li>{% endfor %}
   </ul>
   <p class="more"><a href="/tin-tuc">Xem tất cả tin tức →</a></p>
 </section>

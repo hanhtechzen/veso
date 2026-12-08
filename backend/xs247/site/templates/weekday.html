@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "macros.html" import result_table %}
+{% block content %}
+<h1>{{ h1 }}</h1>
+<p class="lead">{{ summary }} <a href="/luat-choi#xs{{ region }}">Luật chơi &amp; cơ cấu giải</a></p>
+<nav class="card wd-links print-hide" aria-label="{{ slug|upper }} theo thứ">
+  <p>{% for href, label in weekdays %}{% if href == wd_path %}<b aria-current="page">{{ label }}</b>{% else %}<a href="{{ href }}">{{ label }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+</nav>
+{% for d in days %}
+<section class="wd-day">
+  <h2><a href="{{ d.url }}">{{ slug|upper }} {{ d.label }}</a></h2>
+  {{ result_table(region, d.draws, display, short) }}
+</section>
+{% endfor %}
+<div class="grid2 print-hide">
+  <section class="card"><h2>Xem thêm</h2>
+    <ul class="links">
+      <li><a href="/{{ slug }}">{{ slug|upper }} hôm nay</a></li>
+      <li><a href="/so-ket-qua-{{ slug }}-30-ngay">Sổ kết quả {{ region_name }} 30 ngày</a></li>
+      <li><a href="/thong-ke-{{ slug }}">Thống kê lô gan, tần suất {{ region_name }}</a></li>
+      <li><a href="/lich-quay-xo-so">Lịch quay xổ số cả tuần</a></li>
+    </ul></section>
+  <section class="card"><h2>Dò vé số</h2><p class="hint">Nhập số trên vé hoặc chụp ảnh vé để biết trúng giải nào.</p>
+    <p><a class="btn" href="/do-ve-anh.html">Mở công cụ dò vé</a></p></section>
+</div>
+<p class="hint">Số liệu từ kết quả đã công bố; mỗi kỳ quay độc lập, thứ trong tuần không ảnh hưởng đến kết quả.</p>
+{% endblock %}

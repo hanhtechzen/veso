@@ -46,7 +46,7 @@
 <section class="card">
   <h2>Tin khác</h2>
   <ul class="links">
-    {% for r in related %}<li>{% if r.kind == 'external' and r.source_url %}<a href="{{ r.source_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ r.title }}</a>{% elif r.slug %}<a href="/tin-tuc/{{ r.slug }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %} <span class="hint">{{ news_time(r.published_at) }}</span></li>{% endfor %}
+    {% for r in related %}<li>{% if r.kind == 'external' and r.source_url %}<a href="{{ r.source_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ r.title }}</a>{% elif news_href(r) %}<a href="{{ news_href(r) }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %} <span class="hint">{{ news_time(r.published_at) }}</span></li>{% endfor %}
   </ul>
   <p class="more"><a href="/tin-tuc">Xem tất cả tin tức →</a></p>
 </section>

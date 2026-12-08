@@ -59,4 +59,7 @@
 	# Trang quản trị không được lưu đệm ở trình duyệt hay CDN
 	@admin path /admin.html /v1/admin/* /v1/auth/* /v1/ai/pick /v1/predictions/* /v1/play/* /v1/user/*
 	header @admin Cache-Control "no-store"
+
+	# Dữ liệu API: Google được tải để dựng các trang tĩnh (xem /robots.txt) nhưng không lập chỉ mục bản thân JSON
+	header /v1/* X-Robots-Tag "noindex"
 }
