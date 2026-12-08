@@ -1,9 +1,12 @@
 """Truy vấn dữ liệu cho các trang công khai (đã công bố)."""
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta
 
 from ..domain.games import GAMES
+
+log = logging.getLogger(__name__)
 
 REGION_NAMES = {"mb": "miền Bắc", "mn": "miền Nam", "mt": "miền Trung"}
 REGION_SLUG = {"mb": "xsmb", "mn": "xsmn", "mt": "xsmt"}
@@ -121,6 +124,47 @@ async def game_draws(conn, game: str, limit: int = 20, day: date | None = None) 
     if day:
         return await _draws(conn, "d.province_code = %s AND d.draw_date = %s", (game, day), order="d.draw_seq DESC NULLS LAST")
     return await _draws(conn, "d.province_code = %s", (game,), limit=limit, order="d.draw_date DESC, d.draw_seq DESC NULLS LAST")
+
+
+async def jackpots(conn, draw_ids: list[str]) -> dict[str, dict]:
+    """Giá trị Jackpot (đồng) theo kỳ: {draw_id: {"jackpot1": ..., "jackpot2": ...}}; kỳ chưa có thì không có khóa.
+    Lỗi (ví dụ chưa chạy migration) chỉ làm mất dòng Jackpot, không làm hỏng trang."""
+    if not draw_ids:
+        return {}
+    try:
+        async with conn.transaction():  # savepoint: lỗi ở đây không hủy các truy vấn sau trên cùng kết nối
+            rows = await (await conn.execute(
+                "SELECT draw_id, jackpot1, jackpot2 FROM draw_jackpots WHERE draw_id = ANY(%s)", (list(draw_ids),))).fetchall()
+    except Exception:  # noqa: BLE001
+        log.exception("Không đọc được bảng draw_jackpots")
+        return {}
+    return {r["draw_id"]: {"jackpot1": r["jackpot1"], "jackpot2": r["jackpot2"]} for r in rows}
+
+
+def vnd(n: int) -> str:
+    """63338488500 -> "63.338.488.500 đồng"."""
+    return f"{int(n):,}".replace(",", ".") + " đồng"
+
+
+def jackpot_text(n: int | None) -> str:
+    """63.338.488.500 -> "63,3 tỷ"; 30.000.000.000 -> "30 tỷ". Lấy một chữ số thập phân và cắt bớt chứ không
+    làm tròn lên, để không bao giờ ghi giá trị Jackpot cao hơn thực tế."""
+    if not n:
+        return ""
+    if n < 1_000_000_000:
+        return vnd(n)
+    whole, tenth = divmod(int(n) // 100_000_000, 10)
+    return f"{whole:,}".replace(",", ".") + (f",{tenth}" if tenth else "") + " tỷ"
+
+
+def jackpot_line(game_code: str, jp: dict | None) -> str:
+    """"Jackpot 1: 63,3 tỷ, Jackpot 2: 3,3 tỷ" (Power 6/55) hoặc "Jackpot: 36,1 tỷ" (Mega 6/45); "" nếu thiếu."""
+    if not jp or not jp.get("jackpot1"):
+        return ""
+    if game_code != "power655":
+        return f"Jackpot: {jackpot_text(jp['jackpot1'])}"
+    out = f"Jackpot 1: {jackpot_text(jp['jackpot1'])}"
+    return out + (f", Jackpot 2: {jackpot_text(jp['jackpot2'])}" if jp.get("jackpot2") else "")
 
 
 async def next_draws(conn, now: datetime | None = None, games: list[str] | None = None, horizon: int = 8) -> dict[str, datetime]:
