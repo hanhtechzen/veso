@@ -4,6 +4,10 @@
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
+	# www.xs247.mobi -> xs247.mobi (301): Google chỉ thấy một tên miền, favicon và thứ hạng không bị chia đôi
+	@www header_regexp www Host ^www\.(.+)$
+	redir @www https://{re.www.1}{uri} permanent
+
 	@api path /v1/* /healthz
 	handle @api {
 		reverse_proxy api:8000 {
