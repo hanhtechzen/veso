@@ -25,12 +25,12 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/fonts.css" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="/assets/fonts.css"></noscript>
-<link rel="stylesheet" href="/assets/lv-date.css" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="/assets/lv-date.css"></noscript>
-<script src="/assets/lv-loading.js" defer></script>
+<link rel="stylesheet" href="/assets/site.css?v=11">
+<link rel="stylesheet" href="/assets/fonts.css?v=11" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/fonts.css?v=11"></noscript>
+<link rel="stylesheet" href="/assets/lv-date.css?v=11" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/lv-date.css?v=11"></noscript>
+<script src="/assets/lv-loading.js?v=11" defer></script>
 <script type="application/ld+json">{{ jsonld|safe }}</script>
 </head>
 <body data-region="{{ region or 'power' }}">
@@ -67,9 +67,9 @@
   <p class="wrap note">Liên hệ: <a href="tel:{{ contact_tel }}">{{ contact_phone }}</a> · <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
   <p class="wrap note">XS247 là trang tra cứu và thống kê; không bán vé, không nhận đặt cược. Kết quả được đối chiếu nhiều nguồn trước khi công bố, nhưng hãy so với công ty xổ số trước khi lĩnh thưởng. Mỗi kỳ quay là ngẫu nhiên; không phương pháp nào đoán trước được kết quả. Hãy chơi trong mức chi tiêu đã định.</p>
 </footer>
-<script src="/assets/lv-date.js" defer></script>
-<script src="/assets/lv-track.js" defer></script>
-<script src="/assets/lv-account.js" defer></script>
+<script src="/assets/lv-date.js?v=11" defer></script>
+<script src="/assets/lv-track.js?v=11" defer></script>
+<script src="/assets/lv-account.js?v=11" defer></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 document.addEventListener('change', e => { if (e.target.matches('form.jump input[type=date]')) e.target.form.requestSubmit(); });

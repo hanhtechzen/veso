@@ -35,7 +35,7 @@
 			path /assets/*.css /assets/*.js
 			not path /assets/ocr/*
 		}
-		header @assets_cache Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+		header @assets_cache Cache-Control "public, max-age=31536000, immutable"
 		# Font và icon gần như không đổi: cho trình duyệt giữ 30 ngày, trang tải nhanh hơn
 		@longcache path /assets/fonts/* /icons/*
 		header @longcache Cache-Control "public, max-age=2592000"

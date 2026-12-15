@@ -1,7 +1,7 @@
 /* XS247: trang công khai do máy chủ tạo (nhẹ, không cần JavaScript để đọc kết quả) */
 :root{--bg:#F5F4FB;--surface:#fff;--surface-2:#F1F0F8;--ink:#141B2D;--muted:#5B6578;--line:#E3E1EE;--gold:#FFC233;--night:#1A1446;--bad:#A3322A;--good:#1F7A4C;--focus:#2356C9;
   --acc:#FF6B00;--acc2:#FF2D87;color-scheme:light}
-body[data-region="mb"]{--acc:#D7263D;--acc2:#FF9F1C}
+body[data-region="mb"]{--acc:#C21B32;--acc2:#FF9F1C}
 body[data-region="mn"]{--acc:#0A7A5F;--acc2:#00B4D8}
 body[data-region="mt"]{--acc:#7B3FE4;--acc2:#E040A0}
 body[data-region="mega645"]{--acc:#C2185B;--acc2:#F06292}
@@ -37,9 +37,9 @@ h3{font-size:.95rem;margin:12px 0 4px}
 .lead{color:var(--muted);max-width:72ch;margin:0 0 16px}
 .hint{color:var(--muted);font-size:.88rem;margin:0 0 8px}
 .card{background:linear-gradient(90deg,var(--acc),var(--acc2)) top/100% 4px no-repeat,var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
-.card[data-region="mb"]{--acc:#D7263D;--acc2:#FF9F1C}.card[data-region="mn"]{--acc:#0A7A5F;--acc2:#00B4D8}.card[data-region="mt"]{--acc:#7B3FE4;--acc2:#E040A0}
-/* Xanh miền Nam: bản đậm cho nền sáng (chữ đạt 4.5:1 trên --surface-2), bản sáng cho nền tối */
-@media (prefers-color-scheme:dark){body[data-region="mn"],.card[data-region="mn"]{--acc:#0FA37F}}
+.card[data-region="mb"]{--acc:#C21B32;--acc2:#FF9F1C}.card[data-region="mn"]{--acc:#0A7A5F;--acc2:#00B4D8}.card[data-region="mt"]{--acc:#7B3FE4;--acc2:#E040A0}
+/* Xanh miền Nam & đỏ miền Bắc: bản đậm cho nền sáng (chữ đạt 4.5:1 trên --surface-2 và ô nhấn), bản sáng cho nền tối */
+@media (prefers-color-scheme:dark){body[data-region="mn"],.card[data-region="mn"]{--acc:#0FA37F}body[data-region="mb"],.card[data-region="mb"]{--acc:#FF6B7E}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:0 16px;align-items:start}
 .prose p{max-width:75ch}
 .more{font-size:.9rem;margin:10px 0 0}
@@ -283,7 +283,7 @@ table.kq tbody th{font-weight:700;letter-spacing:.02em}
 .rk-nums{display:flex;flex-wrap:wrap;gap:4px;max-width:560px}
 .rk-nums.many{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:420px}
 .rk-n{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%;font:700 .88rem/1 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
-.rk-n.hi{background:color-mix(in srgb,var(--acc) 12%,var(--surface));border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.rk-n.hi{background:color-mix(in srgb,var(--acc) 10%,var(--surface));border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
 .rk-n.sp{background:#FFC233;border-color:#E0A100;color:#3A2A00}
 .rk-date a{color:var(--muted);text-decoration:none;white-space:nowrap}.rk-date a:hover{text-decoration:underline}
 @media (max-width:600px){.rk-n{min-width:26px;height:26px;font-size:.8rem}.rk-nums.many{max-width:none}}
@@ -347,7 +347,7 @@ td .rk-nums,td .lt{max-width:none}
 .qs-ht th{font-size:.68rem;font-weight:700;color:var(--muted);padding:0;text-align:center}
 .qs-ht tbody th{text-align:left;width:40px;text-transform:uppercase;white-space:nowrap}
 .qs-ht td{text-align:center;font-weight:700;font-size:.88rem;padding:5px 0;border-radius:7px;background:var(--surface);border:1px solid var(--line)}
-.qs-ht td.mx{background:color-mix(in srgb,var(--acc) 14%,var(--surface));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,var(--line))}
+.qs-ht td.mx{background:color-mix(in srgb,var(--acc) 10%,var(--surface));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,var(--line))}
 .qs-note{margin:10px 0 0;font-size:.76rem;color:var(--muted)}
 .qs-links{margin:8px 0 0;font-size:.85rem}.qs-links a{font-weight:700;text-decoration:none;color:var(--acc)}
 @media (max-width:420px){.qs-ht td{font-size:.8rem}}

@@ -1,6 +1,6 @@
 // XS247 service worker: dùng được khi mạng chập chờn, mở lại trang đã xem khi mất mạng.
-const VERSION = 'lv-10';
-const CORE = ['/offline.html', '/assets/site.css', '/assets/lv-date.css', '/assets/lv-date.js', '/icons/icon-192.png'];
+const VERSION = 'lv-11';
+const CORE = ['/offline.html', '/assets/site.css?v=11', '/assets/lv-date.css?v=11', '/assets/lv-date.js?v=11', '/icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
