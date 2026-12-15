@@ -19,10 +19,12 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/fonts.css">
-<script src="/assets/lv-loading.js"></script>
+<link rel="stylesheet" href="/assets/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/fonts.css"></noscript>
 <link rel="stylesheet" href="/assets/lv-header.css">
+<script src="/assets/lv-loading.js" defer></script>
 <style>
 :root{
   --bg:#E4E8EE; --surface:#F7F8FA; --surface-2:#EDF0F4; --ink:#1B2230; --muted:#586274; --line:#CBD2DC;

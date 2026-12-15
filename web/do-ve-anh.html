@@ -18,10 +18,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="description" content="Chụp ảnh vé số giấy, đọc số ngay trên điện thoại rồi dò kết quả. Ảnh không rời khỏi thiết bị của bạn.">
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/fonts.css">
-<script src="/assets/lv-loading.js"></script>
+<link rel="stylesheet" href="/assets/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/fonts.css"></noscript>
 <link rel="stylesheet" href="/assets/lv-header.css">
+<script src="/assets/lv-loading.js" defer></script>
 <style>
 :root{--bg:#EEF1F6;--surface:#fff;--surface-2:#F4F6F9;--ink:#141B2D;--muted:#5B6578;--line:#E0E5EC;--red:#D12A2A;--good:#1F7A4C;--gold:#F2B01E;--focus:#2356C9;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0A0F1C;--surface:#121A2B;--surface-2:#1A2336;--ink:#E8ECF4;--muted:#98A3B9;--line:#263049;--good:#5CC48D;--focus:#7FA6FF;color-scheme:dark}}

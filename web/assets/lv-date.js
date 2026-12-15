@@ -114,7 +114,15 @@
   document.addEventListener('click', e => { if (open && !open.pop.contains(e.target) && !open.btn.contains(e.target)) close(); });
   function scan(root) { (root || document).querySelectorAll('input[type="date"]').forEach(enhance); }
   window.lvDateEnhance = scan;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => scan()); else scan();
-  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('input[type="date"]')) enhance(n); else if (n.querySelectorAll) scan(n); } })
-    .observe(document.documentElement, {childList: true, subtree: true});
+  function init() {
+    scan();
+    if (!document.body) return;
+    new MutationObserver(ms => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) {
+        if (n.tagName === 'INPUT') { if (n.type === 'date') enhance(n); }
+        else if (n.firstElementChild) scan(n);
+      }
+    }).observe(document.body, {childList: true, subtree: true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

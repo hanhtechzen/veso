@@ -27,10 +27,15 @@
 		# Trang và CSS/JS không đánh số phiên bản: trình duyệt luôn hỏi lại máy chủ (ETag) để không giữ bản cũ
 		# (trừ thư viện đọc chữ /assets/ocr/*: tệp lớn, ít đổi, cache dài)
 		@fresh {
-			path /cong-cu /cong-cu/ /cong-cu/*.html /live.html /thong-ke-phan-tich.html /choi-thu.html /do-ve-anh.html /offline.html /manifest.webmanifest /assets/*.css /assets/*.js
+			path /cong-cu /cong-cu/ /cong-cu/*.html /live.html /thong-ke-phan-tich.html /choi-thu.html /do-ve-anh.html /offline.html /manifest.webmanifest
 			not path /assets/ocr/*
 		}
 		header @fresh Cache-Control "no-cache"
+		@assets_cache {
+			path /assets/*.css /assets/*.js
+			not path /assets/ocr/*
+		}
+		header @assets_cache Cache-Control "public, max-age=300, stale-while-revalidate=86400"
 		# Font và icon gần như không đổi: cho trình duyệt giữ 30 ngày, trang tải nhanh hơn
 		@longcache path /assets/fonts/* /icons/*
 		header @longcache Cache-Control "public, max-age=2592000"
