@@ -25,13 +25,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/fonts.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="/assets/fonts.css"></noscript>
-<link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/lv-date.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="/assets/lv-date.css"></noscript>
 <script src="/assets/lv-loading.js" defer></script>
@@ -78,11 +74,11 @@
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 document.addEventListener('change', e => { if (e.target.matches('form.jump input[type=date]')) e.target.form.requestSubmit(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-print]')) window.print(); });
-(() => { // nút dò vé nổi: ẩn khi cuộn xuống (đang đọc số), hiện lại khi cuộn lên hoặc ở đầu trang
+(() => { // nút dò vé nổi: ẩn khi cuộn xuống (đang đọc số), hiện lại khi cuộn lên hoặc ở đầu trang; tránh đọc scrollY lúc tải trang gây forced reflow
   const f = document.querySelector('.fab-dv'); if (!f) return;
-  let y = scrollY, t = 0;
+  let y = -1, t = 0;
   addEventListener('scroll', () => { if (t) return; t = requestAnimationFrame(() => { t = 0;
-    const n = scrollY; if (Math.abs(n - y) > 8) { f.classList.toggle('fab-off', n > y && n > 120); y = n; } }); }, {passive: true});
+    const n = scrollY; if (y >= 0 && Math.abs(n - y) > 8) { f.classList.toggle('fab-off', n > y && n > 120); y = n; } else if (y < 0) y = n; }); }, {passive: true});
 })();
 </script>
 </body>

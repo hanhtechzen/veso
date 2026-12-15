@@ -464,7 +464,7 @@ table.kq tbody td+td,table.kq thead th+th{border-left:1px solid var(--line)}
 /* Trang chủ: trên điện thoại bảng kết quả lên đầu, khối dò vé xuống sau */
 .home-flow{display:flex;flex-direction:column}
 .home-flow>.grid2{order:2}.home-flow>.dv-hero{order:1}
-@media (max-width:700px){.home-flow>.grid2{order:1}.home-flow>.dv-hero{order:2}}
+@media (max-width:700px){.home-flow>.grid2{order:1}.home-flow>.dv-hero{order:2}.home-flow>.grid2>.card:nth-child(n+2),.home-flow~section.card,.foot{content-visibility:auto;contain-intrinsic-size:auto 520px}}
 .chip-links{display:flex;flex-wrap:wrap;gap:6px 8px}
 .chip-links a{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);text-decoration:none;font-weight:600;font-size:.92rem}
 /* Nút dò vé nổi: gọn hơn và ẩn khi đang cuộn xuống để không che số */
