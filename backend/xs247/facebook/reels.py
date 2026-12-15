@@ -58,7 +58,9 @@ def format_reel_caption(site_url: str, region: str, draw: dict, prizes: dict[str
         lines.append(f"🏆 {highlight}")
     url = draw_url(site_url, region, draw)
     if url.startswith(("http://", "https://")) and "localhost" not in url:
+        base = site_url.rstrip("/")
         lines.append(f"🔎 Dò vé đầy đủ tại {site_name}: {url}")
+        lines.append(f"📷 Chụp ảnh vé dò tự động: {base}/do-ve-anh.html")
     if (footer_note or "").strip():
         lines.append(footer_note.strip())
     game = draw.get("game") or ""

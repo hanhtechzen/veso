@@ -145,7 +145,14 @@ def format_caption(
         tags = f"#XoSo #KetQuaXoSo #{rslug}{extra_tag} #VeSo"
 
     if url and url.startswith(("http://", "https://")) and "localhost" not in url:
-        lines.extend(["", f"🔎 Xem chi tiết & dò vé tại {site_name}: {url}"])
+        base = site_url.rstrip("/")
+        lines.extend([
+            "",
+            f"🔎 Xem chi tiết & dò vé tại {site_name}: {url}",
+            f"📷 Chụp ảnh vé dò tự động: {base}/do-ve-anh.html",
+        ])
+        if region in REGION_SLUG and game_code not in GAMES:
+            lines.append(f"📊 Thống kê {REGION_NAMES[region]}: {base}/thong-ke-{REGION_SLUG[region]}")
     elif site_name:
         lines.extend(["", f"🔎 Kết quả cập nhật từ {site_name}"])
 
